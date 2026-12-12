@@ -1,27 +1,26 @@
 "use client";
-import {useState,useEffect,useRef} from 'react';
+import {useState,useEffect} from 'react';
 import Link from 'next/link';
-import {ArrowRight,ArrowLeft,Check,FileText,BookOpen,Download,ExternalLink,Layers,ChevronRight} from 'lucide-react';
+import {FileText,Layers,ChevronRight} from 'lucide-react';
 import snapshot from '@/data/jobs.json';
 import {JobFeed,parseJobFeed,usableJob,matchesSearch} from '@/lib/job-feed';
 import {skillRules,requirementEvidence} from '@/lib/career';
 import {parseResume,storageKey} from '@/lib/resume';
 import './career.css';
 import './directory.css';
+import './preparation.css';
 import JobDirectory from './job-directory';
+import Preparation, {type Status} from './preparation';
 import {practiceResources} from '@/lib/practice-resources';
 import {careerStorageKey,parseCareerDraft} from '@/lib/career-storage';
 import {majors,classifyDirection,directionLabel} from '@/lib/career-directions';
 import {exportPracticePlan} from '@/lib/career-export';
 
 import Certificates from './certificates';
-import Applications from './applications';
 import {newApplication,type Application} from '@/lib/applications';
-import {RequirementGroups,Changes,Coursework} from './preparation-tools';
-import JobComparison from './job-comparison';
+import {RequirementGroups,Changes} from './preparation-tools';
 import CompetitionDirectory from './competitions';
 import ProjectDirectory from './projects';
-type Status=''|'已有实践'|'学过待实践'|'需要学习';
 export default function Career(){
  const [data,setData]=useState<JobFeed>(snapshot);const [feedMessage,setFeedMessage]=useState('');const [showClosed,setShowClosed]=useState(false);
  const [refreshKey,setRefreshKey]=useState(0);const [refreshing,setRefreshing]=useState(false);
@@ -33,7 +32,7 @@ export default function Career(){
  }
  const [step,setStep]=useState(0); const [jobId,setJobId]=useState('');
  const [company,setCompany]=useState(''); const [material,setMaterial]=useState(''); const [states,setStates]=useState<Record<string,Status>>({});const [message,setMessage]=useState('');
- const [completed,setCompleted]=useState<Record<string,boolean>>({});const [notes,setNotes]=useState<Record<string,string>>({});const [ready,setReady]=useState(false);const [saveState,setSaveState]=useState('正在读取本地进度');const restoreInput=useRef<HTMLInputElement>(null);
+ const [completed,setCompleted]=useState<Record<string,boolean>>({});const [notes,setNotes]=useState<Record<string,string>>({});const [ready,setReady]=useState(false);const [saveState,setSaveState]=useState('正在读取本地进度');
  const [applications,setApplications]=useState<Application[]>([]);
  const [favorites,setFavorites]=useState<string[]>([]);
  function toggleFavorite(id:string){setFavorites(prev=>prev.includes(id)?prev.filter(key=>key!==id):[...prev,id]);}
@@ -65,13 +64,12 @@ export default function Career(){
  function importResume(){try{const raw=localStorage.getItem(storageKey);if(!raw){setMessage('当前浏览器还没有已保存简历，请直接填写经历。');return;}const r=parseResume(JSON.parse(raw));setMaterial([...r.education,...r.projects,...r.experience].map(e=>[e.title,e.subtitle,e.description].filter(Boolean).join(' · ')).join('\n\n')+'\n\n技能：'+r.skills);setStates({});setMessage('已载入经历和技能，不包含姓名、电话及照片。');}catch{setMessage('未能读取简历，请直接填写经历。');}}
  const plans=needs.filter(n=>states[n.name]==='学过待实践'||states[n.name]==='需要学习');
  function download(){const text=exportPracticePlan({direction:directionLabel(activeDirection),major,jobs:analysisJobs,plans,states,completed,notes,resources:practiceResources});const u=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download='岗位实践计划.txt';a.click();URL.revokeObjectURL(u);}
- const confirmed=needs.filter(n=>states[n.name]).length;
 
  return <div className="career-app">
  <nav className="career-top"><Link href="/" className="career-brand"><span><Layers size={20}/></span>大学生求职准备站</Link><nav className="workspace-navigation" aria-label="工作台区域"><button aria-current={step===0?'page':undefined} onClick={()=>{selectJob('');setStep(0);}}>找实习</button><button aria-current={step>0?'page':undefined} onClick={()=>{setStep(1);window.scrollTo(0,0);}}>我的准备</button></nav><Link href="/" className="career-editor"><FileText size={16}/> 简历编辑器 <ChevronRight size={14}/></Link></nav>
- <main className="career">{(step>0 || selectedJob) && <h1 className="portal-heading">{step===0 ? selectedJob?.title : '我的准备'}</h1>}
- {step>0 && <><p>{selectedJob ? selectedJob.company+' · '+selectedJob.title : directionLabel(activeDirection)}</p><div className="career-save"><span role="status">{saveState}</span><div><button onClick={backup} disabled={!ready}>导出进度备份</button><button onClick={()=>restoreInput.current?.click()} disabled={!ready}>恢复备份</button><input type="file" accept=".json" hidden ref={restoreInput} onChange={e=>{restore(e.target.files?.[0]);e.target.value='';}}/></div></div><nav className="detail-tabs" aria-label="我的准备">{['我的经历','实践计划','收藏与对比','投递记录'].map((label,i)=><button key={label} aria-pressed={step===i+1} onClick={()=>setStep(i+1)}>{label}</button>)}</nav></>}
- {message&&<p className="career-note" role="status">{message}</p>}
+ <main className="career">
+ {step===0 && selectedJob && <h1 className="portal-heading">{selectedJob.title}</h1>}
+ {step===0 && message && <p className="career-note" role="status">{message}</p>}
  <div className="career-layout"><div className="career-main">
  {step===0&&!selectedJob&&<JobDirectory
    data={data} pool={pool} results={jobs} direction={direction} company={company} major={major} search={search}
@@ -86,11 +84,19 @@ export default function Career(){
  </details>)}</div> : <p>还没识别出具体技能，可以点开职位看原文。</p>}
  </details>
  </JobDirectory>}
-  {step===4&&<Applications items={applications} onChange={setApplications}/>}
- {step===3&&<JobComparison jobs={data.jobs} favorites={favorites} onRemove={toggleFavorite} onBrowse={()=>{selectJob('');setStep(0);}}/>}
- {step===1&&<section className="career-panel"><div className="career-section-head"><div><h2>我的经历</h2></div><FileText size={24}/></div><div className="career-import"><span>已经在简历编辑器填写过？</span><button onClick={importResume}>载入已有经历 <ArrowRight size={14}/></button></div><label className="career-material">你做过什么？<textarea maxLength={30000} rows={5} value={material} onChange={e=>{setMaterial(e.target.value);setStates({});}} placeholder="比如：小组作业里，我用 Excel 整理过问卷。SQL 上课学过，还没自己用过。"/></label><Coursework material={material}/><div className="career-confirm-title"><h3>这些技能，你用过哪些？</h3><span>{confirmed} / {needs.length} 已确认</span></div>
- {needs.map(n=><article className="career-skill" key={n.name}><div><h3>{n.name}</h3><small>{new Set(n.evidence.map(e=>e.job.id)).size}/{analysisJobs.length} 条岗位提及</small></div><p>{material.trim()?(n.pattern.test(material)?'经历中找到相关词语，请确认是否有实际产出。':'经历中暂未找到相关词语，你可以按实际情况确认。'):'先填写或载入经历，再选择准备情况。'}</p><div className="career-choices" role="group" aria-label={n.name+'准备情况'}>{(['已有实践','学过待实践','需要学习'] as Status[]).map(t=><button key={t} disabled={!material.trim()} aria-pressed={states[n.name]===t} className={states[n.name]===t?'selected':''} onClick={()=>setStates({...states,[n.name]:states[n.name]===t?'':t})}>{states[n.name]===t&&<Check size={14}/>} {t}</button>)}</div><details><summary>查看招聘原文依据</summary>{n.evidence.map((e,i)=><blockquote key={i}>{e.text}<a href={e.job.url} target="_blank" rel="noreferrer">来源：{e.job.title} ↗</a></blockquote>)}</details></article>)}<div className="career-bottom"><button className="career-secondary" onClick={()=>setStep(0)}><ArrowLeft size={15}/> 返回岗位</button><button className="career-primary" disabled={!confirmed} onClick={()=>setStep(2)}>查看实践计划 <ArrowRight size={16}/></button></div></section>}
- {step===2&&<section className="career-panel"><div className="career-section-head"><div><h2>实践计划</h2></div><BookOpen size={24}/></div>{confirmed<needs.length&&<p className="career-note">{needs.length-confirmed} 项技能待确认</p>}{!plans.length?<div className="career-empty"><BookOpen size={36}/><h3>{confirmed?'还没选需要练的技能':'还没有练习计划'}</h3><p>{confirmed?'你勾过的技能都已做过。想再练哪一项，可以回去改。':'在「我的经历」里选一项「学过待实践」或「需要学习」，这里就会出现对应的练习。'}</p><button className="career-primary" onClick={()=>setStep(1)}>返回确认经历 <ArrowRight size={16}/></button></div>:<>{plans.map((p,i)=><article className="career-plan" key={p.name}><div className="career-plan-kicker">练习 {String(i+1).padStart(2,'0')} </div><h3>{p.project}</h3><div className="career-progress"><progress aria-label={p.project+'完成进度'} max={p.steps.length} value={p.steps.filter((_,k)=>completed[p.name+':'+k]).length}/><span>{p.steps.filter((_,k)=>completed[p.name+':'+k]).length} / {p.steps.length} 步已完成</span></div><p>岗位提及 {p.name}，你确认了“{states[p.name]}”。{states[p.name]==='需要学习'?'建议先学习基础操作，再开始任务。':''}</p><ol>{p.steps.map((s,k)=><li key={s}><label className="career-task"><input type="checkbox" checked={!!completed[p.name+":"+k]} onChange={e=>setCompleted({...completed,[p.name+":"+k]:e.target.checked})}/><span>{s}</span></label></li>)}</ol><label className="career-material">我的实践记录与作品链接<textarea rows={3} maxLength={5000} value={notes[p.name]||''} onChange={e=>setNotes({...notes,[p.name]:e.target.value})} placeholder="记录实际完成的工作、结果和作品地址；勾选只表示自我记录，不是能力认证。"/></label><div className="career-resources"><h4>{practiceResources[p.name]?.length?'从这些资源开始':'整理你的实践成果'}</h4>{practiceResources[p.name]?.map(r=><div key={r.url}><a href={r.url} target="_blank" rel="noreferrer">{r.title} <ExternalLink size={12}/></a><p>{r.note}</p></div>)}<details><summary>成果说明怎么写？</summary><p>问题：我想回答什么？<br/>数据：来源、字段与限制是什么？<br/>方法：为什么这样处理？<br/>结果：展示图表和结论，说明不确定性。<br/>个人贡献：列出自己完成的工作和作品链接。</p></details></div><div className="career-deliverable"><b><Check size={16}/> 做完后留存</b><p>{p.deliverables}</p></div></article>)}<div className="career-bottom"><button className="career-secondary" onClick={()=>setStep(1)}>调整准备情况</button><button className="career-primary" onClick={download}><Download size={16}/> 下载实践计划</button></div></>}</section>}
+ {step>0 && <Preparation
+   key={step} step={step} onStep={next=>{setStep(next); setMessage(''); window.scrollTo(0,0);}}
+   ready={ready} saveState={saveState} message={message} backup={backup} restore={restore}
+   jobs={data.jobs} selectedJob={selectedJob} direction={directionLabel(activeDirection)}
+   scope={[company,search.trim()].filter(Boolean).join(' · ')} jobCount={analysisJobs.length}
+   onBrowse={()=>{selectJob('');setStep(0);setMessage('');}}
+   favorites={favorites} onRemove={toggleFavorite} applications={applications} onApplications={setApplications}
+   material={material} onMaterial={value=>{setMaterial(value);setStates({});setMessage('');}} importResume={importResume}
+   needs={needs} states={states} onStatus={(name,value)=>setStates(prev=>({...prev,[name]:value}))}
+   plans={plans} completed={completed} notes={notes} download={download}
+   onComplete={(key,value)=>setCompleted(prev=>({...prev,[key]:value}))}
+   onNote={(key,value)=>setNotes(prev=>({...prev,[key]:value}))}
+ />}
  {step===0 && selectedJob && <section className="career-panel role-detail">
  <button className="career-secondary" onClick={()=>selectJob('')}>← 返回岗位列表</button>
  <p>{selectedJob.company}　{selectedJob.city}{typeof selectedJob.deadline==='string' && '　截止日期 '+selectedJob.deadline}</p>

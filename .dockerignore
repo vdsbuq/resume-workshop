@@ -21,6 +21,8 @@
 !app/career/job-comparison.tsx
 !app/career/job-directory.tsx
 !app/career/page.tsx
+!app/career/preparation.css
+!app/career/preparation.tsx
 !app/career/preparation-tools.tsx
 !app/career/projects.tsx
 !app/career/resume-project.tsx

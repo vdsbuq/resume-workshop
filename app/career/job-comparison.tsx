@@ -1,14 +1,25 @@
 import {useState} from 'react';
 import {requirementEvidence, skillRules} from '@/lib/career';
-import {usableJob, type JobRecord} from '@/lib/job-feed';
+import {matchesSearch, usableJob, type JobRecord} from '@/lib/job-feed';
 
 import {Changes} from './preparation-tools';
 
-type Props = {jobs:JobRecord[]; favorites:string[]; onRemove:(id:string)=>void; onBrowse:()=>void};
+type Props = {
+  jobs: JobRecord[];
+  favorites: string[];
+  onRemove: (id: string) => void;
+  onBrowse: () => void;
+  query: string;
+  onClear: () => void;
+};
 
-export default function JobComparison({jobs,favorites,onRemove,onBrowse}:Props) {
+export default function JobComparison({jobs, favorites, onRemove, onBrowse, query, onClear}: Props) {
   const [selection,setSelection] = useState<string[]>([]);
   const records = new Map(jobs.map(job=>[job.id,job]));
+  const visible = favorites.filter(id => {
+    const job = records.get(id);
+    return job ? matchesSearch(job, query) : !query.trim();
+  });
   const compared = jobs.filter(job=>favorites.includes(job.id) && selection.includes(job.id));
   const skills = skillRules.map(rule=>{
     const evidence = compared.map(job=>requirementEvidence(job.requirements,rule.pattern)[0]);
@@ -22,21 +33,44 @@ export default function JobComparison({jobs,favorites,onRemove,onBrowse}:Props) 
       : [...compared.map(job=>job.id),id].slice(0,3));
   }
 
-  return <section className="career-panel comparison">
-    <h2>收藏与对比</h2>
-    {favorites.length===0 ? <p>还没有收藏。<button className="career-secondary" onClick={onBrowse}>去挑岗位</button></p> :
-      <><p>勾选 2 至 3 个岗位对比。</p>
-        {favorites.map(id=>{
-          const job=records.get(id);
-          const checked=compared.some(item=>item.id===id);
-          return <div className="saved-job" key={id}>
-            <label><input type="checkbox" checked={checked} disabled={!job||(!checked&&compared.length===3)} onChange={()=>toggle(id)}/>
-              {job ? job.company+' · '+job.title : '岗位已移出目录'}{job&&!usableJob(job)&&'（历史岗位）'}</label>
-            {job&&<Changes job={job}/>}<button onClick={()=>{setSelection(prev=>prev.filter(key=>key!==id));onRemove(id);}}>取消收藏</button>
-          </div>;
-        })}
-      </>}
-    {compared.length>=2 && <>
+  return <section className="job-results prep-panel comparison">
+    <div className="directory-bar prep-bar">
+      <h2>收藏与对比<span aria-live="polite">共 {visible.length} 个岗位</span></h2>
+      {favorites.length > 0 && <button type="button" className="prep-link" onClick={onBrowse}>继续找实习</button>}
+    </div>
+    <div className="directory-tools prep-tools">
+      <span>勾选 2 至 3 个岗位对比</span>
+      <span aria-live="polite">已选 {compared.length} 个</span>
+      {compared.length > 0 && <button type="button" className="prep-link" onClick={() => setSelection([])}>清空选择</button>}
+    </div>
+    {!visible.length && <div className="career-empty">
+      <h3>{favorites.length ? '没有符合条件的收藏岗位' : '暂无收藏岗位'}</h3>
+      <button type="button" className="career-primary" onClick={favorites.length ? onClear : onBrowse}>
+        {favorites.length ? '清空搜索' : '找实习'}
+      </button>
+    </div>}
+    {visible.map(id => {
+      const job = records.get(id);
+      const checked = compared.some(item => item.id === id);
+      const checkboxId = 'compare-' + id;
+      return <article className="prep-row" key={id}>
+        <div className="prep-row-head">
+          <input type="checkbox" id={checkboxId} checked={checked} disabled={!job || (!checked && compared.length === 3)} onChange={() => toggle(id)}/>
+          <div className="prep-row-title">
+            <h3><label htmlFor={checkboxId}>{job ? job.title.replace(/[（(]J\d+[）)]$/, '') : '岗位已移出目录'}</label></h3>
+            {job && <div className="vacancy-meta">
+              {job.company}{job.city && <span>{job.city}</span>}{!usableJob(job) && <span>历史岗位</span>}
+            </div>}
+          </div>
+          <button type="button" className="prep-link" onClick={() => {
+            setSelection(previous => previous.filter(key => key !== id));
+            onRemove(id);
+          }}>取消收藏</button>
+        </div>
+        {job && <Changes job={job}/>}
+      </article>;
+    })}
+    {compared.length>=2 && <div className="comparison-report">
       <div className="comparison-scroll" tabIndex={0} aria-label="岗位对比表">
         <table><caption>任职要求对比</caption><thead><tr><th scope="col">对比项</th>{compared.map(job=><th key={job.id} scope="col"><a href={job.url} target="_blank" rel="noreferrer">{job.title}</a></th>)}</tr></thead>
           <tbody><tr><th scope="row">企业</th>{compared.map(job=><td key={job.id}>{job.company}</td>)}</tr>
@@ -44,12 +78,12 @@ export default function JobComparison({jobs,favorites,onRemove,onBrowse}:Props) 
           {skills.map(({rule,evidence})=><tr key={rule.name}><th scope="row">{rule.name}</th>{compared.map((job,i)=><td key={job.id}>{evidence[i]?<details><summary>查看原句</summary><p>{evidence[i]}</p></details>:'原文未提及'}</td>)}</tr>)}</tbody>
         </table>
       </div>
-      <h3>可以一起准备的练习</h3>
+      <h3>共同技能练习</h3>
       {shared.length ? shared.map(({rule,evidence})=><details key={rule.name}>
         <summary>{rule.project}（{rule.name}）</summary>
-        <p>提到这项技能的岗位：{compared.filter((_,i)=>evidence[i]).map(job=>job.company+' · '+job.title).join('、')}</p>
+        <p>{compared.filter((_,i)=>evidence[i]).map(job=>job.company+' · '+job.title).join('、')}</p>
         <ol>{rule.steps.map(step=><li key={step}>{step}</li>)}</ol>
-      </details>) : <p>这些岗位的任职要求中，暂未找到共同的技能关键词。</p>}
-    </>}
+      </details>) : <p>暂未找到共同的技能要求。</p>}
+    </div>}
   </section>;
 }

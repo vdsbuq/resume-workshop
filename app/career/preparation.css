@@ -1,0 +1,196 @@
+.prep-header .prep-backup { min-width: 0; }
+.prep-header .feed-status summary span + span {
+  margin-left: 6px;
+  padding-left: 12px;
+  border-left: 1px solid #c7d2df;
+  color: var(--directory-accent);
+  line-height: 1.2;
+}
+.prep-backup .feed-status button { padding: 7px 0; font-size: 15px; }
+.prep-backup .feed-status button + button { margin-left: 21px; }
+.prep-backup .feed-status summary { color: #354c68; font-size: 14px; }
+.prep-message { margin: 0 0 16px; color: #264968; line-height: 1.65; }
+
+.preparation { --gutter: 26px; font-size: 15px; line-height: 1.6; }
+.preparation .prep-index { border: 0; margin: 0; padding: 0; }
+.preparation .prep-index button { gap: 10px; justify-content: flex-start; padding-block: 12px; }
+.preparation .prep-index button svg { flex: none; }
+.preparation .prep-index button span { margin-left: auto; }
+.preparation .prep-scope { margin-top: 18px; border-top: 1px solid var(--directory-border); padding-top: 18px; }
+.prep-scope h2 { display: flex; gap: 9px; align-items: center; color: var(--directory-ink); font-size: 15px; font-weight: 600; }
+.prep-scope button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: 3px 6px;
+  padding: 9px 12px;
+  text-align: left;
+  font-size: 15px;
+  color: var(--directory-ink);
+  background: #fff;
+  border-radius: 5px;
+  border: 1px solid #c7d2df;
+  overflow-wrap: anywhere;
+}
+.prep-scope button:hover { border-color: var(--directory-accent); }
+.prep-scope button svg { grid-area: 1 / 2 / 3; color: var(--directory-accent); }
+.prep-scope button span:last-child { color: #465c74; font-size: 14px; }
+.preparation .prep-bar, .preparation .prep-tools {
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  padding: 11px var(--gutter);
+}
+.preparation .prep-bar h2 { font-size: 18px; font-weight: 650; }
+.preparation .prep-bar h2 span { font-weight: 400; }
+.preparation .prep-tools { min-height: 52px; color: #344d69; }
+.preparation .prep-tools h3 { font-weight: 600; color: var(--directory-ink); }
+.preparation .prep-tools .prep-link, .prep-skill-bar > :nth-child(3) { margin-left: auto; }
+.preparation .prep-link, .preparation a, .preparation summary { color: var(--directory-accent); }
+.preparation .prep-link {
+  border: none;
+  background: transparent;
+  padding: 3px 0;
+  font-size: 15px;
+  white-space: nowrap;
+  gap: 5px;
+}
+.preparation .prep-link:hover, .preparation a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.preparation .prep-entry { padding: 0 var(--gutter) 9px; }
+.preparation .prep-entry textarea { margin: 0; }
+.preparation textarea, .preparation .planner-fields :is(input,select), .prep-month input {
+  padding: 10px 13px;
+  font: inherit;
+  font-weight: 400;
+  color: var(--directory-ink);
+  background: #fff;
+  border: 1px solid #c7d2df;
+  border-radius: 5px;
+  max-width: 100%;
+  min-width: 0;
+}
+.preparation textarea { line-height: 1.75; }
+.preparation textarea::placeholder { color: #596b7e; }
+.preparation textarea:focus-visible { border-color: var(--directory-accent); outline: 2px solid #dfeafa; outline-offset: 0; }
+.preparation details { font-size: 14px; line-height: 1.7; overflow-wrap: anywhere; }
+.preparation summary { width: fit-content; cursor: pointer; padding: 7px 0; }
+.preparation :is(.prep-entry, .prep-row) > details > summary {
+  display: flex;
+  align-items: center;
+  list-style: none;
+  gap: 8px;
+}
+.preparation summary::-webkit-details-marker { display: none; }
+.preparation :is(.prep-entry, .prep-row:not(.prep-skill)) > details > summary::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid;
+  border-bottom: 1.5px solid;
+  transform: translateY(-2px) rotate(45deg);
+}
+.preparation :is(.prep-entry, .prep-row:not(.prep-skill)) > details[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+.preparation .prep-entry p { margin: 4px 0 10px; }
+.prep-row { padding: 18px var(--gutter); overflow-wrap: anywhere; }
+.prep-row + .prep-row, .prep-footer, .comparison-report { border-top: 1px solid #e4e9f0; }
+.prep-row h3, .prep-panel .career-empty h3 { font-size: 18px; font-weight: 650; line-height: 1.45; color: var(--directory-ink); }
+.prep-row .vacancy-meta { margin-top: 6px; }
+.prep-skill {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: 5px 16px;
+  align-items: center;
+}
+.prep-skill:hover, .prep-skill:focus-within { background: #f7faff; }
+.prep-skill-name { display: flex; flex-wrap: wrap; gap: 5px 14px; align-items: baseline; }
+.prep-skill-name span { font-size: 14px; color: #465c74; }
+.preparation .prep-skill summary { color: #344d69; padding: 0; }
+.preparation .prep-skill summary:hover { color: var(--directory-accent); }
+.prep-skill details[open] { grid-column: 1 / -1; }
+.prep-skill details[open] summary svg { transform: rotate(180deg); }
+.prep-skill details[open] .lucide-external-link { vertical-align: middle; }
+.prep-skill blockquote { color: #344d69; margin: 13px 0 4px; }
+.prep-levels { display: flex; grid-area: 1 / 2 / 3; gap: 7px; }
+.prep-skill:has(details[open]) .prep-levels { grid-row: 1; }
+.preparation .prep-levels button {
+  min-height: 36px;
+  padding: 5px 13px;
+  font-size: 14px;
+  border: 1px solid #c7d2df;
+  border-radius: 5px;
+  background: #fff;
+  color: #344d69;
+}
+.preparation .prep-levels button:disabled { color: #566982; background: #f7f9fc; border-color: #e0e7ef; opacity: 1; }
+.preparation .prep-levels button:enabled:hover { border-color: #6991c4; }
+.preparation .prep-levels button[aria-pressed=true] { color: #194b91; background: #dfeafa; border-color: #81a6d7; font-weight: 600; }
+
+.prep-panel .career-primary, .prep-panel .career-secondary { font-size: 15px; border-radius: 5px; line-height: 1.4; }
+.prep-panel .career-primary { background: var(--directory-accent); border-color: var(--directory-accent); }
+.prep-panel .career-primary:hover { background: #19447e; }
+.prep-panel .career-empty { padding: 56px 18px; color: #344d69; }
+.prep-panel .career-empty p { font-size: 15px; line-height: 1.75; max-width: 32em; margin: 9px auto 0; }
+.prep-panel .career-empty button { margin-top: 20px; }
+.prep-footer { display: flex; flex-wrap: wrap; justify-content: space-between; padding: 16px var(--gutter); gap: 10px; }
+.prep-plan .career-progress { font-size: 14px; color: #344d69; }
+.prep-plan .career-progress progress { accent-color: var(--directory-accent); }
+.prep-plan .career-task { margin: 9px 0; gap: 10px; line-height: 1.65; }
+.prep-plan .career-task input[type=checkbox] { margin: 5px 0 0; width: 16px; height: 16px; }
+.prep-plan .career-task:has(input:checked) span { color: #54667b; }
+.prep-plan > label:not(.career-task) { display: block; font-weight: 600; }
+.prep-plan textarea { margin: 7px 0; }
+.prep-plan p { margin: 10px 0 16px; color: #344d69; }
+
+.prep-row-head, .prep-month { display: flex; align-items: center; gap: 12px; }
+.prep-row-title { flex: 1; min-width: 0; }
+.prep-row-head > .prep-link { margin-left: auto; }
+.prep-row-head label, .prep-row-head input { cursor: pointer; }
+.prep-panel .planner-fields { display: grid; gap: 15px; grid-template-columns: repeat(3, minmax(0,1fr)); }
+.prep-panel .planner-fields label { min-width: 0; color: #344d69; gap: 6px; }
+.preparation .planner-fields :is(input,select), .prep-month input { height: 40px; padding: 4px 8px; }
+.prep-panel .planner-fields :is(input,select) { width: 100%; }
+.prep-month { flex-wrap: wrap; color: #344d69; font-size: 14px; }
+.prep-month input { height: 36px; }
+.comparison-report { padding: 0 var(--gutter) 20px; }
+.comparison-report :is(th,td) { font-size: 15px; overflow-wrap: anywhere; }
+.comparison-report thead { background: #f6f9fd; }
+.comparison-report caption { font-size: 17px; }
+@media (max-width: 950px) {
+  .preparation { --gutter: 18px; }
+  .preparation .prep-levels button { padding-inline: 9px; }
+}
+@media (max-width: 760px) {
+  .preparation { --gutter: 15px; font-size: 14px; }
+  .prep-sidebar { display: grid; gap: 10px; min-width: 0; }
+  .prep-sidebar .prep-index h2, .prep-sidebar .prep-index button :is(svg,span) { display: none; }
+  .prep-sidebar .prep-index > div { display: flex; gap: 2px; justify-content: space-between; }
+  .preparation .prep-index button { width: auto; justify-content: center; flex: 1 0 auto; padding: 9px 4px; font-size: 14px; }
+  .preparation .prep-scope { padding: 0; margin: 0; border: none; display: flex; align-items: baseline; gap: 10px; }
+  .prep-scope h2 { font-size: 14px; margin: 0; flex: none; }
+  .prep-scope h2 svg { display: none; }
+  .prep-scope button { display: flex; justify-content: flex-end; padding: 0; gap: 8px; font-size: 14px; background: none; border: none; min-width: 0; }
+  .prep-scope button span { text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+  .prep-scope button svg { order: 1; flex: none; }
+  .preparation .prep-bar, .preparation .prep-tools { padding-block: 10px; gap: 8px 12px; }
+  .preparation .prep-bar h2, .prep-row h3 { font-size: 16px; }
+  .preparation .prep-tools h3 { font-size: 15px; }
+  .preparation .prep-tools { min-height: 46px; }
+  .preparation .prep-link, .prep-panel .career-primary, .prep-panel .career-secondary { font-size: 14px; }
+  .prep-row { padding-block: 15px; }
+  .prep-skill { grid-template-columns: minmax(0,1fr); gap: 4px; }
+  .prep-levels, .prep-skill:has(details[open]) .prep-levels { grid-area: auto; margin-top: 7px; }
+  .preparation .prep-levels button { flex: 1; padding-inline: 2px; }
+  .prep-panel .planner-fields { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+  .prep-panel .planner-fields label:nth-child(2) { grid-row: 2; grid-column: 1 / -1; }
+  .applications .prep-tools { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .applications .prep-tools .prep-link { grid-column: 1 / -1; }
+  .comparison-report :is(td,th) { min-width: 6em; padding: 8px 5px; font-size: 14px; }
+  .comparison-report tr > th:first-child { min-width: 4em; width: 4em; }
+  .prep-panel .career-empty { padding-block: 36px; }
+  .prep-panel .career-empty p { font-size: 14px; }
+}
+@media (max-width: 420px) {
+  .prep-sidebar .prep-index button { font-size: 13px; padding-inline: 2px; }
+  .prep-skill-bar > span:nth-child(3) { width: 100%; }
+  .prep-panel .career-primary, .prep-panel .career-secondary { padding: 9px 10px; }
+  .prep-month { width: 100%; justify-content: space-between; }
+}

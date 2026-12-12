@@ -60,6 +60,16 @@ function VacancyDate({job}: {job: JobRecord}) {
   return job.published ? <time dateTime={job.published}>{job.published.slice(0,10).replaceAll('-','/')} 发布</time> : null;
 }
 
+export function DirectorySearch({label,value,onChange}: {
+  label:string; value:string; onChange:(next:string)=>void;
+}) {
+  return <div className="search-jobs">
+    <Search size={20} aria-hidden="true"/>
+    <input aria-label={label} value={value} placeholder={label} onChange={event=>onChange(event.target.value)}/>
+    {value && <button type="button" aria-label="清空搜索" onClick={()=>onChange('')}><X size={18}/></button>}
+  </div>;
+}
+
 export default function JobDirectory(props: Props) {
   const {data, results, pool, major, direction, company, search, history, onFilter, onSelect} = props;
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -98,11 +108,7 @@ export default function JobDirectory(props: Props) {
   return <>
     <header className="directory-header">
       <h1 className="portal-heading">实习岗位</h1>
-      <div className="search-jobs">
-        <Search size={20} aria-hidden="true"/>
-        <input aria-label="搜索岗位、企业或城市" value={search} placeholder="搜索岗位、企业或城市" onChange={event=>onFilter(direction,company,event.target.value,history)}/>
-        {search && <button aria-label="清空搜索" onClick={()=>onFilter(direction,company,'',history)}><X size={18}/></button>}
-      </div>
+      <DirectorySearch label="搜索岗位、企业或城市" value={search} onChange={value=>onFilter(direction,company,value,history)}/>
       <SyncDetails {...props}/>
     </header>
     {props.message && <p className="feed-warning" role="status">{props.message}</p>}
