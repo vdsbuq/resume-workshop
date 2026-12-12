@@ -2,21 +2,21 @@
 
 import PhotoUpload from "./photo-upload";
 import JobAnalysis from "./job-analysis";
+import SiteHeader from "./site-header";
+import "./resume-editor.css";
+import "./resume-extras.css";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
-  ArrowUpRight,
   Check,
   ChevronRight,
   Download,
-  FileText,
   GraduationCap,
   LayoutTemplate,
   LoaderCircle,
   Plus,
   RotateCcw,
-  ShieldCheck,
   Sparkles,
   Trash2,
   Upload,
@@ -216,16 +216,13 @@ export default function Home() {
   }, []);
   useEffect(() => {
     if (!ready) return;
-    setSaveStatus("保存中…");
-    const timer = setTimeout(() => {
-      try {
-        localStorage.setItem(storageKey, JSON.stringify(resume));
-        setSaveStatus("已保存到此浏览器");
-      } catch {
-        setSaveStatus("保存失败，请下载备份");
-      }
-    }, 350);
-    return () => clearTimeout(timer);
+    // Persist the last edit even when switching to another workspace immediately.
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(resume));
+      setSaveStatus("已保存到此浏览器");
+    } catch {
+      setSaveStatus("保存失败，请下载备份");
+    }
   }, [resume, ready]);
   useEffect(() => {
     if (!notice) return;
@@ -242,6 +239,15 @@ export default function Home() {
       if (!dialogRef.current?.open) dialogRef.current?.showModal();
     } else dialogRef.current?.close();
   }, [modal, ai]);
+  const selectedTab = tabs.find(tab => tab.key === active)!;
+  const editorRef = useRef<HTMLElement>(null);
+  function selectTab(tab: Tab) {
+    setActive(tab);
+    const panel = editorRef.current;
+    if (panel && panel.getBoundingClientRect().top < 0) {
+      panel.scrollIntoView({ block: "start" });
+    }
+  }
 
   function patchPersonal(key: keyof Resume["personal"], value: string) {
     setResume((r) => ({ ...r, personal: { ...r.personal, [key]: value } }));
@@ -382,70 +388,22 @@ export default function Home() {
   return (
     <>
       <div className="app-shell">
-        <header className="topbar">
-          <a href="/" className="brand">
-            <span className="brand-icon">
-              <FileText size={22} />
+        <SiteHeader current="editor" />
+        <main className="resume-workspace">
+          <header className="workspace-toolbar">
+            <h1>简历编辑器</h1>
+            <span className="save-status" role="status" data-error={saveStatus.includes("失败")}>
+              {saveStatus}
             </span>
-            <span>
-              大学生求职准备站<small>CAREER PREPARATION</small>
-            </span>
-          </a>
-          <div className="topbar-right">
-            <span className="local-badge">
-              <ShieldCheck size={14} /> 本地保存 · 隐私优先
-            </span>
-            <button className="button primary" onClick={() => window.print()}>
-              <Download size={16} /> 导出 PDF
-            </button>
-          </div>
-        </header>
-        <main>
-          <div className="page-heading">
-            <div>
-              <div className="eyebrow">RESUME STUDIO · 你的求职工作台</div>
-              <h1>
-                把经历，写成机会<span>.</span>
-              </h1>
-              <p>读懂岗位要求，梳理经历证据，制定求职准备计划。</p>
-              <div className="feature-chips" aria-label="项目特点">
-                <span><LayoutTemplate size={13} /> 五种简历风格</span>
-                <span><Sparkles size={13} /> AI 经历润色</span>
-                <span><ShieldCheck size={13} /> 本地自动保存</span>
-              </div>
-            </div>
-            <div className="hero-art" aria-hidden="true">
-              <span className="hero-orbit orbit-one" /><span className="hero-orbit orbit-two" />
-              <div className="hero-paper"><div className="hero-paper-top"><span /><i /></div><b /><i /><i /><b /><i /><i /><i /><div className="hero-paper-seal"><Check size={16} /></div></div>
-              <span className="hero-sticker sticker-blue"><Sparkles size={15} /> 把经历写清楚</span>
-              <span className="hero-sticker sticker-green"><Check size={14} /> 为下一次机会做准备</span>
-            </div>
-          </div>
-          <div className="journey-cards" aria-label="使用步骤">
-            <div><span className="journey-icon"><PenLine size={20} /></span><div><small>STEP 01</small><strong>整理你的经历</strong><p>填写教育、项目与实习，实时查看效果</p></div><span className="journey-number" aria-hidden="true">01</span></div>
-            <div><span className="journey-icon"><Sparkles size={20} /></span><div><small>STEP 02</small><strong>找到岗位契合点</strong><p>对照岗位要求，用真实证据完善表达</p></div><span className="journey-number" aria-hidden="true">02</span></div>
-            <div><span className="journey-icon"><FileText size={20} /></span><div><small>STEP 03</small><strong>准备好投递</strong><p>选择简历风格，检查并导出 PDF</p></div><span className="journey-number" aria-hidden="true">03</span></div>
-          </div>
-          <div style={{ marginBottom: 20 }}><a className="button primary" href="/career">岗位需求与实践规划：先了解岗位，再积累经历</a></div><JobAnalysis resume={resume} />
-          <div className="workspace-toolbar">
-            <div className="document-name">
-              <FileText size={17} />
-              <strong>我的简历</strong>
-              <span className="save-status">
-                <span className="status-dot" />
-                {saveStatus}
-              </span>
-            </div>
             <div className="toolbar-actions">
               <button onClick={() => setModal("sample")}>加载示例</button>
-              <span className="divider" />
               <button onClick={backup}>
                 <Download size={14} />
                 下载备份
               </button>
               <button onClick={() => importInput.current?.click()}>
                 <Upload size={14} />
-                导入
+                导入备份
               </button>
               <button
                 title="清空简历"
@@ -462,56 +420,46 @@ export default function Home() {
                 onChange={(e) => importFile(e.target.files?.[0])}
               />
             </div>
-          </div>
+            <button className="button primary" onClick={() => window.print()}>
+              <Download size={16} /> 导出 PDF
+            </button>
+          </header>
           <div className="mobile-switch">
             <button
-              className={mobile === "edit" ? "selected" : ""}
+              aria-pressed={mobile === "edit"}
               onClick={() => setMobile("edit")}
             >
               <PenLine size={16} /> 编辑内容
             </button>
             <button
-              className={mobile === "preview" ? "selected" : ""}
+              aria-pressed={mobile === "preview"}
               onClick={() => setMobile("preview")}
             >
               <Eye size={16} /> 实时预览
             </button>
           </div>
           <div className={"workspace mobile-" + mobile}>
-            <section className="editor-panel" aria-label="简历编辑">
-              <div className="editor-intro">
-                <div>
-                  <span className="step-label">YOUR STORY</span>
-                  <h2>完善你的经历</h2>
-                </div>
-                <span className="progress-label">{progress} / 5 个模块</span>
-              </div>
-              <div className="progress-track">
-                <span style={{ width: progress * 20 + "%" }} />
-              </div>
+            <aside className="resume-index">
+              <h2>简历模块 <span>已填 {progress} / {tabs.length}</span></h2>
               <nav className="section-tabs" aria-label="编辑模块">
                 {tabs.map(({ key, title, icon: Icon }) => (
-                  <button
-                    key={key}
-                    onClick={() => setActive(key)}
-                    className={active === key ? "active" : ""}
-                    aria-selected={active === key}
-                  >
+                  <button key={key} onClick={() => selectTab(key)} aria-pressed={active === key}>
                     <Icon size={17} />
-                    <span>{title}</span>
+                    {title}
+                    {key !== "personal" && key !== "skills" && <span>{resume[key].length}</span>}
                   </button>
                 ))}
               </nav>
+              <select aria-label="编辑模块" value={active} onChange={event => selectTab(event.target.value as Tab)}>
+                {tabs.map(({ key, title }) => <option key={key} value={key}>{title}</option>)}
+              </select>
+            </aside>
+            <section ref={editorRef} className="editor-panel" aria-label="简历编辑">
+              <h2 className="editor-title">{selectedTab.title}</h2>
+              <JobAnalysis resume={resume} />
               <div className="editor-content">
                 {active === "personal" ? (
                   <>
-                    <div className="section-heading">
-                      <div>
-                        <h3>基本信息</h3>
-                        <p>一个好的开始，让对方记住你。</p>
-                      </div>
-                      <UserRound size={23} />
-                    </div>
                     <div className="fields-grid">
                       <PhotoUpload value={resume.photo} onChange={(photo) => setResume(r => { const next = { ...r }; if (photo) next.photo = photo; else delete next.photo; return next; })} />
                       <Field
@@ -564,31 +512,15 @@ export default function Home() {
                         onChange={(v) => patchPersonal("summary", v)}
                       />
                     </div>
-                    <div className="writing-tip">
-                      <span>✦</span>
-                      <div>
-                        <strong>小提示：让信息恰到好处</strong>
-                        <p>
-                          突出与你的目标岗位相关的经历。无需填写身份证号、家庭住址等敏感信息。
-                        </p>
-                      </div>
-                    </div>
                     <button
                       className="button next-button"
-                      onClick={() => setActive("education")}
+                      onClick={() => selectTab("education")}
                     >
                       下一步：教育背景 <ChevronRight size={16} />
                     </button>
                   </>
                 ) : active === "skills" ? (
                   <>
-                    <div className="section-heading">
-                      <div>
-                        <h3>技能与证书</h3>
-                        <p>写下你真正掌握的能力，每行一个类别。</p>
-                      </div>
-                      <BadgeCheck size={23} />
-                    </div>
                     <Field
                       label="专业技能、语言与证书"
                       multiline
@@ -598,33 +530,9 @@ export default function Home() {
                         "数据工具：Excel、Python、SQL\n语言证书：大学英语六级"
                       }
                     />
-                    <div className="writing-tip">
-                      <span>✦</span>
-                      <div>
-                        <strong>具体，比堆砌更有说服力</strong>
-                        <p>
-                          只写你能在面试中讲清楚的技能，把最相关的能力放在前面。
-                        </p>
-                      </div>
-                    </div>
                   </>
                 ) : (
                   <>
-                    <div className="section-heading">
-                      <div>
-                        <h3>{sectionNames[active]}</h3>
-                        <p>
-                          {active === "education"
-                            ? "从最近一段教育经历开始。"
-                            : "描述你的行动与结果，用事实展现价值。"}
-                        </p>
-                      </div>
-                      {active === "education" ? (
-                        <GraduationCap size={23} />
-                      ) : (
-                        <FolderKanban size={23} />
-                      )}
-                    </div>
                     {resume[active].map((entry, index) => (
                       <article className="entry-editor" key={entry.id}>
                         <div className="entry-controls">
@@ -712,8 +620,7 @@ export default function Home() {
                           disabled={!entry.description.trim()}
                           onClick={() => openAI(active, entry)}
                         >
-                          <Sparkles size={14} /> AI 帮我写得更好{" "}
-                          <ArrowUpRight size={13} />
+                          <PenLine size={15} /> AI 润色
                         </button>
                       </article>
                     ))}
@@ -746,19 +653,13 @@ export default function Home() {
                   </>
                 )}
               </div>
-              <div className="editor-bottom">
-                <ShieldCheck size={14} />{" "}
-                简历仅保存在当前浏览器，建议定期下载备份。
-              </div>
             </section>
             <section className="preview-panel" aria-label="简历预览">
               <div className="preview-toolbar">
-                <div>
-                  <span className="live-dot" />
-                  实时预览 <span className="a4-badge">A4</span>
-                </div>
+                <h2>实时预览 <span>A4</span></h2>
                 <button
                   className="template-button"
+                  aria-label={`切换模板，当前为${templates[resume.template].name}`}
                   onClick={() => setModal("templates")}
                 >
                   <LayoutTemplate size={15} />
@@ -769,18 +670,8 @@ export default function Home() {
               <div className="paper-stage">
                 <ResumePreview resume={resume} />
               </div>
-              <p className="preview-caption">
-                <Eye size={13} /> 内容修改实时同步 · 最终分页以打印预览为准
-              </p>
             </section>
           </div>
-          <footer className="page-footer">
-            <span>
-              大学生求职准备站 <span className="footer-dot">·</span>{" "}
-              为你的下一步，认真准备。
-            </span>
-            <span>用真实经历，讲好自己的故事。</span>
-          </footer>
         </main>
       </div>
       {notice && (
@@ -819,9 +710,9 @@ export default function Home() {
             <span className="modal-icon">
               <Sparkles size={23} />
             </span>
-            <h2>让你的经历，更有说服力</h2>
+            <h2>经历润色</h2>
             <p className="modal-subtitle">
-              只优化表达，不替你编造经历。采纳前请核对事实。
+              采纳建议前，请核对经历和数据。
             </p>
             <div className="ai-actions">
               {Object.entries(actionNames).map(([key, label]) => (
@@ -856,13 +747,13 @@ export default function Home() {
                 {busy ? (
                   <div className="ai-loading">
                     <LoaderCircle className="spin" size={24} />
-                    <p>正在认真整理你的表达…</p>
+                    <p>正在生成建议…</p>
                   </div>
                 ) : ai.suggestion ? (
                   <p>{ai.suggestion}</p>
                 ) : (
                   <p className="empty-result">
-                    选择一个方向，让 AI 帮你发现更好的表达。
+                    点击「生成建议」后在此查看结果。
                   </p>
                 )}
               </div>
@@ -921,8 +812,8 @@ export default function Home() {
             <span className="modal-icon">
               <LayoutTemplate size={23} />
             </span>
-            <h2>选择你的简历风格</h2>
-            <p className="modal-subtitle">切换排版，内容完整保留。</p>
+            <h2>选择简历模板</h2>
+            <p className="modal-subtitle">切换模板会保留已填写的内容。</p>
             <div className="template-cards">
               {(Object.keys(templates) as TemplateKey[]).map((t) => (
                 <button

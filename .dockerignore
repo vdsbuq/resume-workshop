@@ -11,6 +11,9 @@
 !app/layout.tsx
 !app/page.tsx
 !app/photo-upload.tsx
+!app/resume-extras.css
+!app/resume-editor.css
+!app/site-header.tsx
 !app/api/jobs/route.ts
 !app/api/polish/route.ts
 !app/career/applications.tsx

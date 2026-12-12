@@ -1,7 +1,6 @@
 "use client";
 import {useState,useEffect} from 'react';
-import Link from 'next/link';
-import {FileText,Layers,ChevronRight} from 'lucide-react';
+import SiteHeader from '../site-header';
 import snapshot from '@/data/jobs.json';
 import {JobFeed,parseJobFeed,usableJob,matchesSearch} from '@/lib/job-feed';
 import {skillRules,requirementEvidence} from '@/lib/career';
@@ -37,7 +36,22 @@ export default function Career(){
  const [favorites,setFavorites]=useState<string[]>([]);
  function toggleFavorite(id:string){setFavorites(prev=>prev.includes(id)?prev.filter(key=>key!==id):[...prev,id]);}
  function applyDraft(raw:unknown){const d=parseCareerDraft(raw);setDirection(d.direction||'data');setSearch('');setMajor(d.major||majors[0]);setStep(d.step);setFavorites(d.favorites||[]);setApplications(d.applications||[]);setCompany(data.jobs.some(j=>j.company===d.company)?d.company:'');setJobId(data.jobs.some(j=>j.id===d.jobId&&(!d.company||j.company===d.company))?d.jobId:'');setMaterial(d.material);setStates(d.states as Record<string,Status>);setCompleted(d.completed);setNotes(d.notes);}
- useEffect(()=>{try{const raw=localStorage.getItem(careerStorageKey);if(raw)applyDraft(JSON.parse(raw));}catch{setMessage('未能读取旧进度，请尝试导入备份。');}finally{setReady(true);}},[]);
+ useEffect(()=>{
+   try {
+     const raw = localStorage.getItem(careerStorageKey);
+     if (raw) applyDraft(JSON.parse(raw));
+   } catch { setMessage('未能读取旧进度，请尝试导入备份。'); }
+   // An explicit destination from the editor takes precedence over the saved tab.
+   const url = new URL(window.location.href);
+   const view = url.searchParams.get('view');
+   if (view === 'jobs' || view === 'preparation') {
+     setStep(view === 'jobs' ? 0 : 1);
+     if (view === 'jobs') setJobId('');
+     url.searchParams.delete('view');
+     window.history.replaceState(null, '', url);
+   }
+   setReady(true);
+ },[]);
  useEffect(()=>{if(!ready)return;setSaveState('保存中…');const timer=setTimeout(()=>{try{localStorage.setItem(careerStorageKey,JSON.stringify({version:1,applications,favorites,direction,major,step,company,jobId,material,states,completed,notes}));setSaveState('已保存到当前浏览器');}catch{setSaveState('本地保存失败，请导出备份');}},300);return()=>clearTimeout(timer);},[ready,applications,favorites,direction,major,step,company,jobId,material,states,completed,notes]);
  function backup(){const u=URL.createObjectURL(new Blob([JSON.stringify({version:1,applications,favorites,direction,major,step,company,jobId,material,states,completed,notes},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='求职准备备份.json';a.click();URL.revokeObjectURL(u);}
  async function restore(file?:File){if(!file)return;try{if(file.size>16*1024*1024)throw Error('备份过大');const d=parseCareerDraft(JSON.parse(await file.text()));if(!window.confirm('导入将替换当前求职准备进度，是否继续？'))return;applyDraft(d);setMessage('已恢复备份。');}catch{setMessage('备份格式无效，当前进度未修改。');}}
@@ -66,7 +80,9 @@ export default function Career(){
  function download(){const text=exportPracticePlan({direction:directionLabel(activeDirection),major,jobs:analysisJobs,plans,states,completed,notes,resources:practiceResources});const u=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download='岗位实践计划.txt';a.click();URL.revokeObjectURL(u);}
 
  return <div className="career-app">
- <nav className="career-top"><Link href="/" className="career-brand"><span><Layers size={20}/></span>大学生求职准备站</Link><nav className="workspace-navigation" aria-label="工作台区域"><button aria-current={step===0?'page':undefined} onClick={()=>{selectJob('');setStep(0);}}>找实习</button><button aria-current={step>0?'page':undefined} onClick={()=>{setStep(1);window.scrollTo(0,0);}}>我的准备</button></nav><Link href="/" className="career-editor"><FileText size={16}/> 简历编辑器 <ChevronRight size={14}/></Link></nav>
+ <SiteHeader current={step === 0 ? 'jobs' : 'preparation'}
+   onJobs={() => { selectJob(''); setStep(0); }}
+   onPreparation={() => { setStep(1); window.scrollTo(0,0); }} />
  <main className="career">
  {step===0 && selectedJob && <h1 className="portal-heading">{selectedJob.title}</h1>}
  {step===0 && message && <p className="career-note" role="status">{message}</p>}

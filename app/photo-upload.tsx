@@ -1,7 +1,9 @@
 "use client";
-import { useState } from "react";
+import { UserRound } from "lucide-react";
+import { useRef, useState } from "react";
 
 export default function PhotoUpload({ value, onChange }: { value?: string; onChange: (photo?: string) => void }) {
+  const picker = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   async function upload(file?: File) {
@@ -24,10 +26,24 @@ export default function PhotoUpload({ value, onChange }: { value?: string; onCha
     finally { URL.revokeObjectURL(url); setBusy(false); }
   }
   return <div className="photo-upload field-wide">
-    {value ? <img src={value} alt="当前证件照" /> : <div className="photo-placeholder">证件照<br />选填</div>}
-    <div><label className="field"><span>{busy ? "正在处理照片…" : value ? "替换照片" : "上传照片（选填）"}</span><input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e => { void upload(e.target.files?.[0]); e.target.value = ""; }} /></label>
-    <small>建议使用竖版证件照。照片仅在浏览器保存，并随备份导出，不发送给 AI。</small>
-    {value && <button type="button" className="button" disabled={busy} onClick={() => onChange()}>移除照片</button>}
-    {error && <p role="alert">{error}</p>}</div>
+    <div className="photo-frame">
+      {value ? <img src={value} alt="当前证件照" /> : <UserRound size={28} strokeWidth={1.5} aria-hidden="true" />}
+    </div>
+    <div>
+      <strong>证件照<span>（选填）</span></strong>
+      <p>JPG、PNG 或 WebP，最大 8 MB</p>
+      <div className="photo-actions">
+        <input ref={picker} hidden type="file" accept="image/jpeg,image/png,image/webp" disabled={busy}
+          onChange={event => { void upload(event.target.files?.[0]); event.target.value = ""; }} />
+        <button type="button" className="btn btn-outline" disabled={busy} onClick={() => picker.current?.click()}>
+          {busy ? "正在处理…" : value ? "替换照片" : "上传照片"}
+        </button>
+        {value && <button type="button" className="photo-remove" disabled={busy} onClick={() => {
+          setError("");
+          onChange();
+        }}>移除照片</button>}
+      </div>
+    </div>
+    {error && <p role="alert">{error}</p>}
   </div>;
 }
