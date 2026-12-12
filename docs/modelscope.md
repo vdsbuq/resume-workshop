@@ -1,6 +1,8 @@
 # 在魔搭创空间部署大学生求职准备站
 
-用 Docker 创空间可以同时运行网站和招聘采集程序。网站读取容器里的岗位数据，访问页面、查看岗位、编辑简历都不需要连接 GitHub。平台发布后会分配访问链接。
+[找实习](https://vdsbuq-resume-workshop.ms.show/career) · [编辑简历](https://vdsbuq-resume-workshop.ms.show/) · [魔搭创空间备用入口](https://www.modelscope.cn/studios/vdsbuq/resume-workshop)
+
+国内站使用 Docker 和免费 CPU，选择「仅公开体验」。访客无需登录，网站在容器内采集并读取岗位数据。当前未配置 DeepSeek，AI 润色和岗位分析暂不可用。
 
 按[魔搭官方入门说明](https://modelscope.cn/posts/434564)，开通 Docker 创空间前需要绑定阿里云账号并完成实名认证。创建时只选标为免费的 CPU 资源。如果页面只有付费选项，先退出创建流程。
 
@@ -9,8 +11,8 @@
 1. 在项目根目录运行 `python -X utf8 scripts/package_modelscope.py`，解压生成的 `output/resume-workshop-modelscope.zip`。打包范围由 `.dockerignore` 逐个文件列出。更新项目后如果多了代码文件，先把所需路径加入清单。
 2. 登录[魔搭创空间](https://modelscope.cn/studios)，创建一个私有空间。上传解压目录中的文件和子目录，保留目录结构。确认 `Dockerfile` 和 `package.json` 位于空间根目录，且有 `app`、`lib`、`data`、`scripts` 四个目录。无需上传本机项目文件夹、压缩包或 `.env.local`。
 3. 选择 **Docker** 和 **免费 CPU**，确认费用为零再部署。程序已设为监听 `0.0.0.0:7860`。如需使用简历润色，在空间设置里将 `DEEPSEEK_API_KEY` 和 `DEMO_PASSWORD` 分别添加为运行时密文变量。DeepSeek 调用可能另行计费，不配置也可浏览岗位和编辑简历。
-4. 进入运行中的应用，在应用直链后打开 `/career`，试一次搜索和岗位详情。打开 `/api/jobs`，检查返回的 `delivery` 为 `local`，且 `jobs` 有数据。一般网页端即可完成检查。
-5. 确认可以公开空间中的源代码和岗位数据后，调整可见性为公开。用退出登录的手机浏览器和移动网络测试应用直链，成功后再分享带 `/career` 的链接。原站点不会因此自动关闭。
+4. 应用运行后将可见性改为「仅公开体验」，保留源码私有。用未登录的浏览器打开应用直链的 `/career`，试一次搜索和岗位详情。浏览器可能跳转到魔搭全屏页，分享时使用上方的短链接即可。
+5. 在浏览器开发者工具的网络面板中查看 `/api/jobs` 请求，检查响应的 `delivery` 为 `local` 且 `jobs` 有数据。本次测试中，魔搭将默认的 curl 请求识别为 SDK 请求并返回 403，普通浏览器可以访问。
 
 ## 自动更新和休眠
 

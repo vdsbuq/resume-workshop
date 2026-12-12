@@ -1,31 +1,37 @@
-# 大学生求职准备站 
+# 大学生求职准备站
 
-查岗位 · 找项目 · 选竞赛 · 整理简历。面向大学生的求职准备与实践规划工具，作为「大数据与管理决策」课程的 vibe coding 项目开发。
+**[找实习](https://vdsbuq-resume-workshop.ms.show/career) · [编辑简历](https://vdsbuq-resume-workshop.ms.show/) · [魔搭创空间备用入口](https://www.modelscope.cn/studios/vdsbuq/resume-workshop)**
 
-> 在本机运行后访问 [实习岗位](http://127.0.0.1:3000/career) 或 [简历编辑器](http://127.0.0.1:3000/)。同一网络演示见 [局域网启动说明](docs/domestic-hosting.md)。校外访问可使用 [魔搭创空间部署包](docs/modelscope.md)。原 [Cloudflare 站点](https://resume-workshop.resume-workshop.workers.dev/career) 保留为旧版，部分网络可能无法直连。
+国内站用浏览器打开即可，无需登录。选一个岗位，查看企业要求和相关项目、竞赛、证书，再整理自己的经历。简历可导出为 PDF。国内站暂未配置 DeepSeek，AI 润色和 AI 简历对照功能未开启。
 
 ## 需求与课程关联
 
-大学生需要了解岗位要求、整理经历证据，并决定优先补充哪些信息或技能。项目以“岗位文本与简历 → 信息提取 → 证据对照 → 行动建议”为分析流程，将非结构化文本用于求职准备决策。当前是小规模个人决策原型，不宣称使用了大规模就业数据。
-
-## 新增：岗位分析与求职决策
-
-展开首页的“岗位分析与求职决策”，粘贴职位描述或加载标注为虚构的示例，输入演示口令，即可对照当前简历生成岗位核心要求、逐项证据与优先行动建议。分析复用真实 DeepSeek 服务，不生成未经验证的匹配分数。“未体现”不等于“不会”，结果需要用户核实。修改材料后旧结果会明确标记。
-
-仅发送岗位描述和经历、技能等分析材料，不发送简历中的姓名和联系字段；正文中自行填写的个人信息仍可能被发送。结果暂存于当前页面，不纳入简历备份。新增接口操作为 `POST /api/polish` 的 `action: "analyze"`，分析材料上限 16,000 字；原有润色操作保持 2,000 字限制。
+这是《大数据与管理决策》课程的 Vibe Coding 项目。我们从公开招聘信息中整理岗位要求，统计企业提到各项技能的频率，帮助同学对照已有经历，决定下一步学什么、做什么项目。
 
 在「找实习」展开「技能需求统计」，可以查看当前筛选范围内有多少家企业、多少条岗位提到某项技能，并核对招聘原文。
 
-## Cloudflare 部署
+自行配置 DeepSeek 后，可在简历页展开「岗位分析与求职决策」，粘贴职位描述并输入演示口令，对照简历查看每项要求对应的经历和改进建议。
+
+分析仅发送岗位描述和经历、技能等材料，跳过简历的姓名和联系字段。正文中自行填写的个人信息仍可能被发送。结果暂存于当前页面，不纳入简历备份。接口为 `POST /api/polish` 的 `action: "analyze"`，分析材料上限 16,000 字。
+
+## 部署与演示
+
+国内站使用[魔搭创空间免费 CPU](docs/modelscope.md)。同一网络内演示见[局域网启动说明](docs/domestic-hosting.md)。[旧版 Cloudflare 站点](https://resume-workshop.resume-workshop.workers.dev/career)在部分网络下无法直连。
+
+点击岗位列表上方的更新时间，可查看最近一次采集结果。国内站运行时每 6 小时采集一次，休眠后可能延迟。仓库的 [GitHub Actions 采集任务](https://github.com/vdsbuq/resume-workshop/actions/workflows/refresh-jobs.yml) 独立运行，两处数据的更新时间可能不同。
+
+<details>
+<summary>旧版界面与 Cloudflare 部署方法</summary>
+
+![旧版简历编辑器](docs/preview.jpg)
 
 使用 OpenNext 适配，运行 `pnpm cf:build` 后运行 `pnpm cf:deploy`。服务端配置通过 Wrangler Secrets 设置 `DEEPSEEK_API_KEY` 和 `DEMO_PASSWORD`，不能提交到仓库。Windows 如遇符号链接权限错误，可在临时目录使用 npm 普通依赖布局构建，保留原仓库不变。已构建的产物可以使用 `wrangler deploy --no-autoconfig` 发布，避免重复框架检测。
 
-![大学生求职准备站界面](docs/preview.jpg)
-（此界面为旧版本展示，新版本请进入在线网址查看）
+</details>
 
 ## 基本用途
 
-帮助准备实习、竞赛或学生组织申请的同学整理个人经历，实时查看排版，并导出可投递的 A4 简历。无需创建账户，简历保存在当前浏览器中。
+按专业、岗位方向、企业和课表筛选实习。点开岗位后，可以核对招聘原文，挑选项目练习，了解竞赛和证书要求。完成实践后，可把经历整理成 A4 简历。简历保存在当前浏览器中。
 
 ## 功能
 
@@ -54,7 +60,7 @@ pnpm install
 pnpm dev
 ```
 
-打开终端显示的本地地址，默认为 http://127.0.0.1:3000。
+在本机打开[实习岗位](http://127.0.0.1:3000/career)或[简历编辑器](http://127.0.0.1:3000/)。
 
 如需 AI，复制 `.env.example` 为 `.env.local`，填写：
 
