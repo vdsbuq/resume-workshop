@@ -1,6 +1,8 @@
-import importlib.util,json,unittest
+import json,unittest,sys
 from pathlib import Path
-spec=importlib.util.spec_from_file_location('collector',Path(__file__).parents[1]/'scripts/collect_jobs.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+from unittest.mock import patch
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from scripts import collect_jobs as m
 class CollectorTests(unittest.TestCase):
  def test_discovery_filters_scope_and_deduplicates(self):
   valid={'name':'视觉设计实习生','postId':'24f9253e-9524-4d7a-87f8-ef31f9a3dd40'}
@@ -19,9 +21,30 @@ class CollectorTests(unittest.TestCase):
  def test_reject_non_job(self):
   with self.assertRaises(ValueError):m.parse('<html>login</html>','url')
  def test_reject_unrelated(self):
-  with self.assertRaises(ValueError):m.parse('"postInfo":'+json.dumps({'name':'销售实习生'}),'url')
+  with self.assertRaises(ValueError):m.parse('"postInfo":'+json.dumps({'name':'宠物护理实习生'}),'url')
 if __name__=='__main__':unittest.main()
 class RefreshTests(unittest.TestCase):
+ def test_partial_run_is_not_a_job_failure(self):
+  self.assertEqual(m.result_status(87,100,[{}]*13),'partial')
+  self.assertEqual(m.result_status(100,100,[]),'ok')
+  self.assertEqual(m.result_status(100,100,[{'url':'list'}]),'partial')
+  self.assertEqual(m.result_status(0,0,[]),'failed')
+  self.assertEqual(m.result_status(49,100,[{}]*51),'failed')
+ def test_queue_reserves_space_for_oldest_records(self):
+  records={url:{'lastAttemptAt':'2026'} for url in m.SEEDS}
+  records.update({str(index):{'lastAttemptAt':str(1000+index)} for index in range(150)})
+  new=['job'+str(index) for index in range(40)]
+  urls=m.collect_queue(records,new+new,False)
+  self.assertEqual(len(set(urls)),100)
+  self.assertEqual(urls[:16],new[:16])
+  self.assertEqual(urls[16:],[str(index) for index in range(84)])
+ def test_transient_timeout_retries_but_404_does_not(self):
+  with patch.object(m.time,'sleep'),patch.object(m,'fetch_once',side_effect=[TimeoutError(),'page']) as fetch_once:
+   self.assertEqual(m.fetch('example'),'page')
+   self.assertEqual(fetch_once.call_count,2)
+  with patch.object(m,'fetch_once',side_effect=m.urllib.error.HTTPError('example',404,'gone',None,None)) as fetch_once:
+   with self.assertRaises(m.urllib.error.HTTPError):m.fetch('example')
+   self.assertEqual(fetch_once.call_count,1)
  def test_unchanged_content_preserves_change_time(self):
   j={'title':'数据分析实习','company':'甲','city':'北京','requirements':'SQL','duties':'分析','availability':'listed'}
   first=m.reconcile(None,j,'t1');again=m.reconcile(first,j,'t2');self.assertEqual(again['contentChangedAt'],'t1');self.assertEqual(again['lastVerifiedAt'],'t2')

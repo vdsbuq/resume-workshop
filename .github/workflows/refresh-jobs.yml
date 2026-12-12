@@ -21,10 +21,8 @@ jobs:
         with:
           python-version: '3.12'
       - name: Validate collector
-        run: python -m unittest discover -s tests -p test_collector.py
+        run: python -m unittest discover -s tests -p 'test_*.py'
       - name: Refresh sources
-        id: collect
-        continue-on-error: true
         run: python scripts/collect_jobs.py
       - name: Publish refreshed data and failure markers
         run: |
@@ -36,8 +34,3 @@ jobs:
             git pull --rebase origin main
             git push origin HEAD:main
           fi
-      - name: Flag partial failures
-        if: steps.collect.outcome == 'failure'
-        run: |
-          echo 'Some sources failed. Last good records and failure timestamps were retained.'
-          exit 1

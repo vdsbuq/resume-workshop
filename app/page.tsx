@@ -726,7 +726,7 @@ export default function Home() {
                           [active]: [
                             ...r[active],
                             {
-                              id: crypto.randomUUID(),
+                              id: crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, "0")).join(""),
                               title: "",
                               subtitle: "",
                               period: "",

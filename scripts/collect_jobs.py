@@ -1,5 +1,10 @@
 """Bounded public recruitment collector. No cookies, login, or CAPTCHA bypass."""
+import os
 import urllib.parse
+if __package__:
+ from . import shixiseng
+else:
+ import shixiseng
 import hashlib
 import argparse,datetime,json,pathlib,re,sqlite3,time,urllib.request,urllib.robotparser,urllib.error
 ROOT=pathlib.Path(__file__).resolve().parents[1]
@@ -21,14 +26,25 @@ def discover_links(page):
  if marker not in page:raise ValueError('Missing internship list')
  jobs,_=json.JSONDecoder().raw_decode(page.split(marker,1)[1])
  return list(dict.fromkeys('https://talent.baidu.com/jobs/detail/INTERN/'+j['postId'] for j in jobs if '实习' in j.get('name','') and direction(j['name']) and re.fullmatch(r'[a-f0-9-]{36}',j.get('postId',''))))[:10]
-def fetch(url):
+def fetch_once(url):
  req=urllib.request.Request(url,headers={'User-Agent':UA})
- with urllib.request.urlopen(req,timeout=20) as r:
+ with urllib.request.urlopen(req,timeout=9) as r:
   if urllib.parse.urlparse(r.url).hostname != urllib.parse.urlparse(url).hostname:raise ValueError('Unexpected redirect')
   b=r.read(2000001)
   if len(b)>2000000:raise ValueError('Response too large')
   return b.decode('utf-8')
+def fetch(url):
+ try:
+  return fetch_once(url)
+ except urllib.error.HTTPError as error:
+  if error.code not in (502,503,504):raise
+ except (TimeoutError,ConnectionError,urllib.error.URLError):
+  pass
+ time.sleep(2)
+ return fetch_once(url)
 def parse(page,url):
+ if urllib.parse.urlparse(url).hostname=='www.shixiseng.com':
+  return shixiseng.parse(page,url)
  if urllib.parse.urlparse(url).hostname=='www.nowcoder.com':
   marker='__INITIAL_STATE__='
   if marker not in page:raise ValueError('Missing recruitment data')
@@ -67,57 +83,150 @@ def failed(previous, now, error, missing=False):
   record['availability']='unavailable'
  return record
 
+SEARCHES = ['销售', '行政', '翻译', '新闻', '财务', '法务', '供应链', '机械',
+            '嵌入式', '后端', '市场', '设计', '编辑', '审计', '物流', '数据分析',
+            '人力资源', '用户研究', '前端', '算法', '商务拓展', '自动化', '本地化', '测试']
+DETAIL_URL = re.compile(r'https://(?:talent\.baidu\.com/jobs/detail/INTERN/[a-f0-9-]{36}|www\.nowcoder\.com/jobs/detail/[0-9]+|www\.shixiseng\.com/intern/inn_[a-z0-9]+)')
+
+def timestamp():
+ return datetime.datetime.now(datetime.timezone.utc).isoformat()
+
+def result_status(success, attempted, errors):
+ if not attempted or 2 * success < attempted:
+  return 'failed'
+ return 'partial' if errors else 'ok'
+
+def collect_queue(records, found, expand):
+ new = list(dict.fromkeys(url for url in found if url not in records))
+ old = list(records) if records else list(SEEDS)
+ old.sort(key=lambda url: records.get(url, {}).get('lastAttemptAt', ''))
+ budget = 80 if expand else 16
+ return list(dict.fromkeys(new[:budget] + old))[:100]
+
+def fetch_allowed(url, policies):
+ host = urllib.parse.urlparse(url).hostname
+ if host not in policies:
+  policy = urllib.robotparser.RobotFileParser()
+  try:
+   try:
+    policy.parse(fetch('https://' + host + '/robots.txt').splitlines())
+   except urllib.error.HTTPError as error:
+    if error.code != 404:
+     raise
+    policy.parse([])
+   policies[host] = policy
+  except (OSError, ValueError) as error:
+   policies[host] = str(error)
+ policy = policies[host]
+ if isinstance(policy, str):
+  raise ValueError('robots check failed: ' + policy)
+ if not policy.can_fetch(UA, url):
+  raise ValueError('robots.txt disallows collection')
+ return fetch(url)
+
+def report(payload):
+ status = payload['status']
+ summary = (f"Recruitment refresh [{status}] — {payload['successfulCount']}/{payload['attemptedCount']} "
+            f"detail pages checked, {payload['addedCount']} added, {len(payload['errors'])} errors.")
+ print(summary, flush=True)
+ if os.environ.get('GITHUB_ACTIONS') and status != 'ok':
+  print(('::warning::' if status == 'partial' else '::error::') + summary)
+ if os.environ.get('GITHUB_STEP_SUMMARY'):
+  with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf8') as output:
+   print(summary, file=output)
+   for host, stats in payload['sources'].items():
+    print(f"- {host}: {stats['successful']}/{stats['attempted']} details, {stats['discoveryErrors']} list errors", file=output)
+
 def main():
- ap=argparse.ArgumentParser();ap.add_argument('--url',action='append');args=ap.parse_args()
- path=ROOT/'data/jobs.json'
- old=json.loads(path.read_text(encoding='utf-8-sig')) if path.exists() else {'jobs':[]}
- records={j['url']:j for j in old['jobs']}
- urls=list(dict.fromkeys(args.url or SEEDS+list(records)))
- if args.url and len(urls)>100:raise SystemExit('At most 100 pages per run')
- if not args.url:urls.sort(key=lambda u:records.get(u,{}).get('lastAttemptAt',''))
- for u in urls:
-  if not re.fullmatch(r'https://(?:talent\.baidu\.com/jobs/detail/INTERN/[a-f0-9-]{36}|www\.nowcoder\.com/jobs/detail/[0-9]+)',u):raise SystemExit('Unsupported recruitment URL')
- policies={};policy_errors={}
- for host in sorted(set(urllib.parse.urlparse(u).hostname for u in urls)):
-  rp=urllib.robotparser.RobotFileParser()
+ parser = argparse.ArgumentParser()
+ group = parser.add_mutually_exclusive_group()
+ group.add_argument('--url',action='append')
+ group.add_argument('--expand',action='store_true',help='Search all directions once, within the same 100 detail limit')
+ args = parser.parse_args()
+ path = ROOT / 'data/jobs.json'
+ old = json.loads(path.read_text(encoding='utf-8-sig')) if path.exists() else {'jobs':[]}
+ records = {job['url']:job for job in old['jobs']}
+ if args.url and len(args.url)>100:
+  raise SystemExit('At most 100 pages per run')
+ for url in list(records) + (args.url or []):
+  if not DETAIL_URL.fullmatch(url):
+   raise SystemExit('Unsupported recruitment URL')
+ policies, sources, errors, found = {}, {}, [], []
+ limit = time.monotonic() + 980
+ cursor = old.get('searchCursor', 0)
+ def stats(url):
+  return sources.setdefault(urllib.parse.urlparse(url).hostname, dict(attempted=0, successful=0, discoveryErrors=0))
+ def log_error(url, error):
+  errors.append(dict(url=url,error=str(error),attemptedAt=timestamp()))
+  print('Failed:',url,str(error),flush=True)
+ if args.url:
+  urls = list(dict.fromkeys(args.url))
+ else:
+  keywords = (SEARCHES * 2)[cursor:cursor + (len(SEARCHES) if args.expand else 4)]
+  cursor = (cursor + len(keywords)) % len(SEARCHES)
+  for address in [DISCOVERY_URL] + [shixiseng.search_url(word) for word in keywords]:
+   if time.monotonic() > limit:
+    break
+   try:
+    page = fetch_allowed(address, policies)
+    links = discover_links(page) if address == DISCOVERY_URL else shixiseng.discover_links(page)
+    fresh = [url for url in links if DETAIL_URL.fullmatch(url) and url not in records and url not in found]
+    found.extend(fresh[:4 if args.expand else 3])
+    print('Discovered',len(fresh),'new candidates:',address,flush=True)
+   except (OSError,ValueError,KeyError,TypeError,IndexError) as error:
+    stats(address)['discoveryErrors'] += 1
+    log_error(address, error)
+   time.sleep(2)
+  urls = collect_queue(records, found, args.expand)
+ added = success = attempted = skipped = 0
+ ids = {job['id']:url for url,job in records.items()}
+ for url in urls:
+  if time.monotonic() > limit:
+   log_error(url, 'Run time budget reached')
+   break
+  attempted += 1
+  source = stats(url)
+  source['attempted'] += 1
   try:
-   try:rp.parse(fetch('https://'+host+'/robots.txt').splitlines())
-   except urllib.error.HTTPError as e:
-    if e.code!=404:raise
-    rp.parse([])
-   policies[host]=rp
-  except Exception as e:policy_errors[host]=str(e)
- errors=[];success=0
- if not args.url:
-  try:
-   host='talent.baidu.com'
-   if host in policy_errors:raise ValueError(policy_errors[host])
-   if not policies[host].can_fetch(UA,DISCOVERY_URL):raise ValueError('robots.txt disallows discovery')
-   found=discover_links(fetch(DISCOVERY_URL))
-   # Keep the request budget bounded; never drop existing records from the file.
-   fresh_links=[u for u in found if u not in records]
-   urls=list(dict.fromkeys(fresh_links+urls+found))[:100]
-   print('Discovery: found',len(found),'eligible links',flush=True)
-  except Exception as e:
-   errors.append({'url':DISCOVERY_URL,'error':str(e),'attemptedAt':datetime.datetime.now(datetime.timezone.utc).isoformat()})
- urls=urls[:100]
- for u in urls:
-  now=datetime.datetime.now(datetime.timezone.utc).isoformat()
-  try:
-   host=urllib.parse.urlparse(u).hostname
-   if host in policy_errors:raise ValueError('robots check failed: '+policy_errors[host])
-   if not policies[host].can_fetch(UA,u):raise ValueError('robots.txt disallows collection')
-   j=parse(fetch(u),u);records[u]=reconcile(records.get(u),j,now);success+=1;print('Verified:',j['title'],flush=True)
-  except Exception as e:
-   errors.append({'url':u,'error':str(e),'attemptedAt':now})
-   if u in records:records[u]=failed(records[u],now,str(e),isinstance(e,urllib.error.HTTPError) and e.code in [404,410])
-   print('Failed:',u,str(e),flush=True)
+   job = parse(fetch_allowed(url,policies),url)
+   if ids.get(job['id'],url) != url or (url in records and records[url]['id'] != job['id']):
+    raise ValueError('Job identifier changed')
+   if url in records or (direction(job['title']) and job['availability']=='listed'):
+    if url not in records:
+     if len(records)>=1000:
+      raise ValueError('Job archive full')
+     added += 1
+    records[url] = reconcile(records.get(url),job,timestamp())
+    ids[job['id']] = url
+    print('Verified:',job['title'],flush=True)
+   else:
+    skipped += 1
+    print('Skipped closed or unrelated job:',job['title'],flush=True)
+   success += 1
+   source['successful'] += 1
+  except (OSError,ValueError,KeyError,TypeError,IndexError) as error:
+   log_error(url,error)
+   missing = isinstance(error,urllib.error.HTTPError) and error.code in [404,410]
+   if url in records:
+    records[url] = failed(records[url],timestamp(),str(error),missing)
   time.sleep(2)
- now=datetime.datetime.now(datetime.timezone.utc).isoformat()
- payload={'generatedAt':now,'lastRunAt':now,'lastFullSuccessAt':now if not errors and set(records).issubset(urls) else old.get('lastFullSuccessAt'),'intervalHours':6,'attemptedCount':len(urls),'successfulCount':success,'jobs':sorted(records.values(),key=lambda j:j['id']),'errors':errors}
- tmp=path.with_suffix('.tmp');tmp.write_text(json.dumps(payload,ensure_ascii=False,indent=2),encoding='utf-8');tmp.replace(path)
- db=sqlite3.connect(ROOT/'data/jobs.sqlite');db.execute('CREATE TABLE IF NOT EXISTS jobs (id TEXT PRIMARY KEY, payload TEXT NOT NULL)')
- for j in records.values():db.execute('INSERT OR REPLACE INTO jobs VALUES (?,?)',(j['id'],json.dumps(j,ensure_ascii=False)))
- db.commit();db.close()
- if errors:raise SystemExit(1)
-if __name__=='__main__':main()
+ now = timestamp()
+ status = result_status(success,attempted,errors)
+ if success == skipped or (attempted < len(urls) and attempted < len(urls)//2):
+  status = 'failed'
+ payload = dict(generatedAt=now,lastRunAt=now,intervalHours=6,status=status,
+                searchCursor=cursor,attemptedCount=attempted,successfulCount=success,addedCount=added,skippedCount=skipped,
+                sources=sources,jobs=sorted(records.values(),key=lambda job:job['id']),errors=errors)
+ report(payload)
+ if status == 'failed':
+  raise SystemExit(1)
+ tmp = path.with_suffix('.tmp')
+ tmp.write_text(json.dumps(payload,ensure_ascii=False,indent=2),encoding='utf-8')
+ tmp.replace(path)
+ with sqlite3.connect(ROOT/'data/jobs.sqlite') as db:
+  db.execute('CREATE TABLE IF NOT EXISTS jobs (id TEXT PRIMARY KEY, payload TEXT NOT NULL)')
+  db.executemany('INSERT OR REPLACE INTO jobs VALUES (?,?)',[(job['id'],json.dumps(job,ensure_ascii=False)) for job in records.values()])
+ db.close()
+
+if __name__=='__main__':
+ main()

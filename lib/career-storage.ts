@@ -7,7 +7,7 @@ export function parseCareerDraft(v:unknown):CareerDraft{
  if(d.version!==1||!Number.isInteger(d.step)||Number(d.step)<0||Number(d.step)>4)throw Error('版本或步骤无效');
  for(const k of ['company','jobId','material'])if(typeof d[k]!=='string'||(d[k] as string).length>(k==='material'?30000:300))throw Error('字段无效');
  function record(k:string,kind:'status'|'boolean'|'note'){const x=d[k];if(!x||typeof x!=='object'||Array.isArray(x)||Object.keys(x).length>100)throw Error('记录无效');const result:Record<string,any>={};for(const [key,val] of Object.entries(x)){if(key.length>100||['__proto__','constructor','prototype'].includes(key))throw Error('键无效');if(kind==='boolean'?typeof val!=='boolean':kind==='status'?!['','已有实践','学过待实践','需要学习'].includes(String(val)):typeof val!=='string'||val.length>5000)throw Error('值无效');result[key]=val;}return result;}
- if(d.direction!==undefined&&!directions.some(x=>x.id===d.direction))throw Error('岗位方向无效');
+ if(d.direction!==undefined&&d.direction!=='all'&&!directions.some(x=>x.id===d.direction))throw Error('岗位方向无效');
  if(d.major!==undefined&&!majors.includes(String(d.major)))throw Error('专业无效');
  if(d.applications!==undefined&&!validApplications(d.applications))throw Error('投递记录无效');
  const favorites=d.favorites;

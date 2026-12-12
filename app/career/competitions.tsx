@@ -4,7 +4,7 @@ import {competitions,competitionStatus} from '@/lib/competitions';
 import {classifyDirection} from '@/lib/career-directions';
 import type {JobRecord} from '@/lib/job-feed';
 const practiceSkills:Record<string,string>={
- 'lanqiao-code':'程序设计、限时调试','lanqiao-design':'视觉表达、作品排版',
+ 'fltrp-2026':'交替传译、即兴演讲', 'lanqiao-code':'程序设计、限时调试','lanqiao-design':'视觉表达、作品排版',
  'logistics-bjtu':'配送流程调查、成本比较','mechanical-innovation':'结构设计、样机测试',
  'ecommerce-innovation':'用户访谈、成本测算',rm:'机械装配、电控或视觉调试',
  mcm:'建模、数据验证、论文写作',ada:'创意策划、视觉表达',market:'问卷设计、调查分析',

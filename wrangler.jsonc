@@ -7,5 +7,5 @@
   "workers_dev": true,
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "resume-workshop" }],
-  "vars": { "DEEPSEEK_MODEL": "deepseek-flash" }
+  "vars": { "DEEPSEEK_MODEL": "deepseek-flash", "JOBS_SOURCE": "github" }
 }

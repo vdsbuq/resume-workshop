@@ -1,0 +1,180 @@
+.career-app {
+  --directory-accent: #235597;
+  --directory-ink: #192e46;
+  --directory-border: #dbe2ea;
+  background: #f3f5f8;
+  color: var(--directory-ink);
+}
+
+.career-top .workspace-navigation button, .career-top .career-editor { font-size: 15px; }
+.career-app :is(button,select,summary,a):focus-visible { outline: 2px solid var(--directory-accent); outline-offset: 2px; }
+.directory-header, .career-app .directory {
+  display: grid;
+  grid-template-columns: 218px minmax(0, 1fr);
+  gap: 26px;
+}
+.directory-header {
+  grid-template-columns: 218px minmax(0, 1fr) auto;
+  align-items: center;
+  margin: 25px 0 22px;
+}
+.career .directory-header .portal-heading { margin: 0; font-size: 28px; }
+.search-jobs {
+  height: 46px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  background: white;
+  border: 1px solid #92a7c0;
+  border-radius: 6px;
+  color: var(--directory-accent);
+  padding: 0 16px;
+}
+.search-jobs:focus-within { border-color: var(--directory-accent); box-shadow: 0 0 0 2px #e1ebfb; }
+.search-jobs input { flex: 1; font-size: 16px; min-width: 0; padding: 0; border: none; color: inherit; outline: none; }
+.search-jobs input::placeholder { color: #596b7e; }
+.search-jobs button, .feed-status button, .save-vacancy, .vacancy-open {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+.search-jobs button, .save-vacancy { display: grid; place-items: center; }
+.feed-status { position: relative; font-size: 14px; color: #354c68; }
+.feed-status summary, .directory-tools > details > summary { list-style: none; cursor: pointer; }
+.feed-status summary { display: flex; align-items: center; gap: 6px; padding: 8px 0; }
+.feed-status[open] summary svg, .mobile-filter-toggle[aria-expanded=true] svg { transform: rotate(180deg); }
+.feed-status > div {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 5;
+  width: min(340px, 90vw);
+  background: white;
+  border: 1px solid var(--directory-border);
+  box-shadow: 0 6px 20px #182f4c1a;
+  border-radius: 6px;
+  padding: 20px;
+  line-height: 1.6;
+}
+.feed-status strong { font-size: 16px; }
+.feed-status p { margin: 5px 0 10px; }
+.feed-status button { color: var(--directory-accent); font-weight: 600; }
+.feed-source { display: flex; justify-content: space-between; border-top: 1px solid #ebeff3; padding: 6px 0; }
+.feed-warning { color: #89531e; }
+.directory .job-filters { background: transparent; border: 0; padding: 0; align-self: start; }
+.directory .career-filter { display: grid; grid-template-columns: minmax(0,1fr); gap: 15px; padding: 0; }
+.directory .career-filter label, .directory .job-direction-index h2 { font-size: 15px; color: var(--directory-ink); font-weight: 600; }
+.directory .career-filter label { min-width: 0; display: grid; gap: 8px; }
+.directory .career-filter select {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  background: white;
+  height: 40px;
+  border: 1px solid #c7d2df;
+  color: #31435b;
+  font-size: 15px;
+  padding: 0 9px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+}
+.directory .career-filter .history-filter { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 400; }
+.history-filter input { width: 16px; height: 16px; margin: 0; accent-color: var(--directory-accent); }
+.directory .job-direction-index { margin: 18px 0 0; padding: 18px 0 0; border: 0; border-top: 1px solid var(--directory-border); }
+.directory .job-direction-index h2 { margin: 0 0 10px; }
+.directory .job-direction-index > div { display: grid; gap: 1px; grid-template-columns: 1fr; }
+.directory .job-direction-index button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 10px 12px;
+  line-height: 1.4;
+  font-size: 15px;
+  color: #36495f;
+  border: 0;
+}
+.directory .job-direction-index button:hover { background: #e9eef5; }
+.directory .job-direction-index button[aria-pressed=true] { background: #dfeafa; color: #194b91; font-weight: 600; }
+.directory .job-direction-index button span { color: inherit; background: none; font-size: 14px; font-weight: 400; padding: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.career-app .directory .job-results {
+  padding: 0;
+  align-self: start;
+  border: 1px solid var(--directory-border);
+  border-radius: 7px;
+  overflow: hidden;
+}
+.directory-bar, .directory-tools { display: flex; align-items: center; padding: 0 26px; }
+.directory-bar { min-height: 62px; justify-content: space-between; }
+.directory-bar h2 { font-size: 16px; font-weight: 500; margin: 0; display: flex; align-items: baseline; gap: 5px; }
+.directory-bar b { color: var(--directory-accent); font-weight: 650; font-size: 23px; font-variant-numeric: tabular-nums; }
+.directory-bar h2 span { font-size: 15px; color: #465c74; margin-left: 13px; }
+.directory-bar select { background: white; border: 0; cursor: pointer; font-size: 15px; color: #28476b; }
+.directory-tools { flex-wrap: wrap; justify-content: flex-start; gap: 0 24px; background: #f6f9fd; border-block: 1px solid #e1e8f1; }
+.directory-tools > details { margin: 0; border: 0; }
+.directory-tools > details[open] { width: 100%; padding-bottom: 14px; }
+.directory-tools > details > summary { display: flex; align-items: center; gap: 10px; font-size: 15px; color: #224d83; padding: 12px 0; }
+.directory-tools > details > summary::after { content: ''; width: 6px; height: 6px; border-bottom: 1.5px solid; border-right: 1.5px solid; transform: translateY(-2px) rotate(45deg); }
+.directory-tools > details[open] > summary::after { transform: rotate(225deg); }
+.directory-tools .planner-fields { align-items: center; }
+.directory-tools .planner-fields label { min-width: 0; }
+.vacancy { display: flex; align-items: center; position: relative; }
+.vacancy + .vacancy { border-top: 1px solid #e4e9f0; }
+.vacancy:hover, .vacancy:focus-within { background: #f7faff; }
+.vacancy .vacancy-open {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: 7px 16px;
+  padding: 19px 0 19px 26px;
+  text-align: left;
+  line-height: 1.45;
+}
+.vacancy .vacancy-open:focus-visible { outline-offset: -2px; }
+.vacancy-open strong { color: var(--directory-ink); font-size: 18px; font-weight: 650; overflow-wrap: anywhere; }
+.vacancy-open:hover strong { color: var(--directory-accent); }
+.vacancy-meta { display: flex; gap: 5px 12px; flex-wrap: wrap; align-items: baseline; color: #344d69; font-size: 15px; overflow-wrap: anywhere; }
+.vacancy-meta span { border-left: 1px solid #bccbd8; padding-left: 12px; line-height: 1.15; }
+.vacancy-date { grid-column: 2; grid-row: 1 / 3; font-variant-numeric: tabular-nums; font-size: 14px; color: #4a6077; }
+.save-vacancy { height: 42px; width: 42px; margin: 0 14px 0 16px; color: #5b708b; }
+.save-vacancy[aria-pressed=true], .save-vacancy:hover { color: var(--directory-accent); }
+@media (max-width: 950px) {
+  .career-app .directory { grid-template-columns: 195px minmax(0,1fr); gap: 18px; }
+  .directory-header { grid-template-columns: 195px minmax(0,1fr) auto; gap: 18px; }
+  .vacancy .vacancy-open { padding-left: 18px; }
+  .save-vacancy { margin: 0 7px; }
+}
+@media (max-width: 760px) {
+  .career-app .directory { grid-template-columns: minmax(0,1fr); gap: 12px; }
+  .directory-header { grid-template-columns: 1fr auto; gap: 12px 4px; margin: 15px 0 12px; }
+  .career .directory-header .portal-heading { font-size: 23px; }
+  .search-jobs { grid-column: 1 / -1; grid-row: 2; height: 44px; }
+  .directory .job-filters { border: none; background: transparent; }
+  .directory .mobile-filter-toggle, .directory .mobile-filter-toggle span { display: flex; justify-content: space-between; align-items: center; gap: 4px; font-size: 15px; color: var(--directory-accent); }
+  .directory .mobile-filter-toggle { width: 100%; border: none; padding: 6px 2px; background: none; color: var(--directory-ink); }
+  .directory .filter-fields { display: none; }
+  .directory .filter-fields.expanded { display: block; padding: 16px 0 6px; }
+  .directory .job-direction-index > div { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .directory .job-direction-index button { padding: 9px 6px; font-size: 14px; }
+  .directory-bar, .directory-tools { padding: 0 15px; }
+  .directory-bar { min-height: 53px; }
+  .directory-bar h2, .directory-bar select, .directory-bar h2 span, .directory-tools > details > summary { font-size: 14px; }
+  .directory-bar b { font-size: 19px; }
+  .directory-bar h2 span { margin-left: 4px; }
+  .vacancy .vacancy-open { display: flex; justify-content: flex-start; flex-wrap: wrap; align-items: baseline; padding: 15px 0 15px 15px; gap: 6px 12px; }
+  .vacancy-open strong { width: 100%; font-size: 16px; }
+  .vacancy-meta { gap: 6px; font-size: 14px; }
+  .vacancy-meta span { padding-left: 6px; }
+  .save-vacancy { align-self: start; margin: 6px 3px; }
+  .feed-status > div { width: min(330px, 88vw); }
+}
+@media (max-width: 420px) {
+  .career-top .career-editor { font-size: 13px; }
+  .directory-bar { flex-wrap: wrap; padding-block: 8px; }
+  .directory-tools { gap: 0 12px; }
+}
