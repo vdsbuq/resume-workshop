@@ -55,9 +55,9 @@ function VacancyDate({job}: {job: JobRecord}) {
   if (!usableJob(job)) return <span className="listing-alert">{job.availability==='unavailable' ? '来源失效' : '已截止'}</span>;
   if (job.syncStatus === 'failed') return <span className="listing-alert">更新待核实</span>;
   if (typeof job.deadline === 'string' && /^\d{4}-\d\d-\d\d$/.test(job.deadline)) {
-    return <time dateTime={job.deadline}>{job.deadline.slice(5).replace('-','/')} 截止</time>;
+    return <time dateTime={job.deadline}>{job.deadline.replaceAll('-','/')} 截止</time>;
   }
-  return job.published ? <time dateTime={job.published}>{job.published.slice(5,10).replace('-','/')} 发布</time> : null;
+  return job.published ? <time dateTime={job.published}>{job.published.slice(0,10).replaceAll('-','/')} 发布</time> : null;
 }
 
 export default function JobDirectory(props: Props) {
