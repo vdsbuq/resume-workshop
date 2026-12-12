@@ -3,6 +3,8 @@
 import PhotoUpload from "./photo-upload";
 import JobAnalysis from "./job-analysis";
 import SiteHeader from "./site-header";
+import ResumePreview from "./resume-preview";
+import "./resume-paper.css";
 import "./resume-editor.css";
 import "./resume-extras.css";
 import { useEffect, useRef, useState } from "react";
@@ -26,6 +28,7 @@ import {
   FolderKanban,
   BadgeCheck,
   Eye,
+  ZoomIn,
   PenLine,
 } from "lucide-react";
 import {
@@ -98,85 +101,6 @@ function Field({
   );
 }
 
-function ResumePreview({ resume }: { resume: Resume }) {
-  const p = resume.personal;
-  const sections = (
-    ["education", "projects", "experience"] as SectionKey[]
-  ).map((key) => {
-    const entries = resume[key].filter(
-      (e) =>
-        e.title.trim() ||
-        e.subtitle.trim() ||
-        e.description.trim() ||
-        e.period.trim(),
-    );
-    return entries.length > 0 ? (
-      <section className={"resume-section section-" + key} key={key}>
-        <h2>{sectionNames[key]}</h2>
-        {entries.map((e) => (
-          <article className="resume-entry" key={e.id}>
-            <div className="entry-heading">
-              <h3>{e.title}</h3>
-              <span>{e.period}</span>
-            </div>
-            {e.subtitle && <p className="entry-subtitle">{e.subtitle}</p>}
-            {e.description.trim() && (
-              <ul>
-                {e.description
-                  .split("\n")
-                  .filter((line) => line.trim())
-                  .map((line, i) => (
-                    <li key={i}>{line.replace(/^[-•]\s*/, "")}</li>
-                  ))}
-              </ul>
-            )}
-          </article>
-        ))}
-      </section>
-    ) : null;
-  });
-  return (
-    <div className={"resume-sheet " + resume.template} id="resume-document">
-      <header className={"resume-header" + (resume.photo ? " has-photo" : "")}>
-        {resume.photo && <img className="resume-photo" src={resume.photo} alt="简历证件照" />}
-        <h1>{p.name || "你的姓名"}</h1>
-        {p.role && <p className="resume-role">求职意向：{p.role}</p>}
-        <div className="resume-contact">
-          {([
-            ["电话", p.phone], ["邮箱", p.email], ["现居地", p.city],
-            ["毕业时间", p.graduation], ["年龄", p.age], ["籍贯", p.hometown],
-            ["政治面貌", p.politicalStatus], ["个人链接", p.link],
-          ] as const).filter(([, value]) => value?.trim()).map(([label, value]) => (
-            <span key={label}><b>{label}：</b>{value}</span>
-          ))}
-        </div>
-      </header>
-      <div className="resume-body">
-        <div className="resume-main">
-          {p.summary.trim() && (
-            <section className="resume-section">
-              <h2>个人简介</h2>
-              <p className="summary-text">{p.summary}</p>
-            </section>
-          )}
-          {sections}
-        </div>
-        {resume.skills.trim() && (
-          <section className="resume-section resume-skills">
-            <h2>技能与证书</h2>
-            {resume.skills
-              .split("\n")
-              .filter(Boolean)
-              .map((line, i) => (
-                <p key={i}>{line}</p>
-              ))}
-          </section>
-        )}
-      </div>
-    </div>
-  );
-}
-
 export default function Home() {
   const [resume, setResume] = useState<Resume>(sampleResume);
   const [ready, setReady] = useState(false);
@@ -185,7 +109,7 @@ export default function Home() {
   const [mobile, setMobile] = useState<"edit" | "preview">("edit");
   const [notice, setNotice] = useState("");
   const [modal, setModal] = useState<
-    "templates" | "clear" | "sample" | "import" | null
+    "templates" | "preview" | "clear" | "sample" | "import" | null
   >(null);
   const [pendingImport, setPendingImport] = useState<Resume | null>(null);
   const [ai, setAI] = useState<AIState | null>(null);
@@ -657,15 +581,20 @@ export default function Home() {
             <section className="preview-panel" aria-label="简历预览">
               <div className="preview-toolbar">
                 <h2>实时预览 <span>A4</span></h2>
-                <button
-                  className="template-button"
-                  aria-label={`切换模板，当前为${templates[resume.template].name}`}
-                  onClick={() => setModal("templates")}
-                >
-                  <LayoutTemplate size={15} />
-                  {templates[resume.template].name}
-                  <ChevronRight size={14} />
-                </button>
+                <div className="preview-actions">
+                  <button className="zoom-button" aria-label="放大预览" title="放大预览" onClick={() => setModal("preview")}>
+                    <ZoomIn size={17} />
+                  </button>
+                  <button
+                    className="template-button"
+                    aria-label={`切换模板，当前为${templates[resume.template].name}`}
+                    onClick={() => setModal("templates")}
+                  >
+                    <LayoutTemplate size={16} />
+                    {templates[resume.template].name}
+                    <ChevronRight size={14} />
+                  </button>
+                </div>
               </div>
               <div className="paper-stage">
                 <ResumePreview resume={resume} />
@@ -685,7 +614,8 @@ export default function Home() {
       )}
       <dialog
         ref={dialogRef}
-        className={ai ? "modal ai-modal" : "modal"}
+        className={ai ? "modal ai-modal" : modal === "templates" ? "modal gallery-modal" : modal === "preview" ? "modal paper-modal" : "modal"}
+        aria-label={modal === "preview" ? "放大预览" : modal === "templates" ? "选择简历模板" : undefined}
         onCancel={(e) => {
           if (busy) e.preventDefault();
           else {
@@ -807,43 +737,40 @@ export default function Home() {
               )}
             </div>
           </>
+        ) : modal === "preview" ? (
+          <>
+            <div className="paper-modal-bar">
+              <strong>{templates[resume.template].name}</strong>
+              <button className="template-button" onClick={() => setModal("templates")}>
+                <LayoutTemplate size={16} /> 切换模板
+              </button>
+            </div>
+            <div className="paper-scroll">
+              <div className="paper-zoom"><ResumePreview resume={resume} copy /></div>
+            </div>
+          </>
         ) : modal === "templates" ? (
           <>
-            <span className="modal-icon">
-              <LayoutTemplate size={23} />
-            </span>
             <h2>选择简历模板</h2>
-            <p className="modal-subtitle">切换模板会保留已填写的内容。</p>
             <div className="template-cards">
               {(Object.keys(templates) as TemplateKey[]).map((t) => (
-                <button
-                  key={t}
-                  aria-pressed={resume.template === t}
-                  className={
-                    "template-card " + (resume.template === t ? "chosen" : "")
-                  }
-                  onClick={() => {
-                    setResume((r) => ({ ...r, template: t }));
-                    setModal(null);
-                  }}
-                >
-                  <div className={"mini-paper mini-" + t}>
-                    <b />
-                    <i />
-                    <i />
-                    <div>
-                      <i />
-                      <i />
-                      <i />
-                      <i />
-                    </div>
+                <div className="template-choice" key={t}>
+                  <div className="mini-paper" aria-hidden="true">
+                    <ResumePreview resume={resume} template={t} copy />
                   </div>
-                  <strong>{templates[t].name}</strong>
-                  <span>
-                    {templates[t].description}
-                  </span>
-                  {resume.template === t && <Check size={17} />}
-                </button>
+                  <button
+                    aria-pressed={resume.template === t}
+                    className="template-card"
+                    onClick={() => {
+                      setResume((r) => ({ ...r, template: t }));
+                      setModal(null);
+                    }}
+                  >
+                    <strong>{templates[t].name}</strong>
+                    <span>{templates[t].description}</span>
+                    {resume.template === t && <Check size={16} aria-hidden />}
+                  </button>
+                </div>
               ))}
             </div>
           </>

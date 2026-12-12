@@ -1,10 +1,10 @@
 import { samplePhoto } from "./sample-photo";
 export const templates = {
-  classic: { name: "经典单栏", description: "蓝色分隔，清晰稳重" },
-  sidebar: { name: "简洁双栏", description: "技能侧栏，突出信息层次" },
-  academic: { name: "学术黑白", description: "居中抬头，适合学术与正式申请" },
-  modern: { name: "现代简约", description: "留白与细线，突出项目经历" },
-  elegant: { name: "雅致商务", description: "衬线标题，沉稳而有辨识度" },
+  classic: { name: "青蓝校招", description: "蓝色标题签 · 单栏" },
+  sidebar: { name: "雾蓝双栏", description: "左侧资料 · 右侧经历" },
+  academic: { name: "黑白学术", description: "居中抬头 · 宋体正文" },
+  modern: { name: "松绿年表", description: "左侧照片 · 经历时间线" },
+  elegant: { name: "豆沙手记", description: "侧边标题 · 分区排版" },
 } as const;
 export type TemplateKey = keyof typeof templates;
 
