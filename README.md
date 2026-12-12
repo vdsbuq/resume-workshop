@@ -2,7 +2,7 @@
 
 **[找实习](https://vdsbuq-resume-workshop.ms.show/career) · [编辑简历](https://vdsbuq-resume-workshop.ms.show/) · [魔搭创空间备用入口](https://www.modelscope.cn/studios/vdsbuq/resume-workshop)**
 
-国内站用浏览器打开即可，无需登录。选一个岗位，查看企业要求和相关项目、竞赛、证书，再整理自己的经历。简历可导出为 PDF。国内站暂未配置 DeepSeek，AI 润色和 AI 简历对照功能未开启。
+国内站用浏览器打开即可，无需登录。选一个岗位，查看企业要求和相关项目、竞赛、证书，再整理自己的经历。简历可导出为 PDF。
 
 ## 需求与课程关联
 
