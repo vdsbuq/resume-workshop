@@ -82,6 +82,77 @@
   text-overflow: ellipsis;
 }
 .directory .career-filter .history-filter { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 400; }
+.major-field { display: grid; gap: 8px; min-width: 0; }
+.major-field button {
+  width: 100%; min-width: 0; height: 40px; padding: 0 10px 0 12px;
+  justify-content: space-between; background: white; border: 1px solid #c7d2df;
+  color: #31435b; font-size: 15px; border-radius: 5px; margin-top: 7px;
+}
+.major-field button span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.major-field svg, .major-picker svg { flex: none; }
+.major-mention { color: var(--directory-accent); }
+.major-picker {
+  width: min(800px, 94vw); height: min(706px, 90dvh); max-width: none; max-height: none;
+  padding: 0; border: 0; border-radius: 10px; color: var(--directory-ink);
+  font-size: 15px; overflow: hidden; box-shadow: 0 14px 56px #112d5133;
+}
+.major-picker[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.major-picker::backdrop { background: #152b4666; }
+body:has(.major-picker[open]) { overflow: hidden; }
+.major-picker header {
+  display: grid; align-items: center; grid-template-columns: 1fr auto;
+  gap: 13px; padding: 20px 24px; border-bottom: 1px solid var(--directory-border);
+}
+.major-picker header h2 { margin: 0; font-size: 20px; }
+.major-picker header button { width: 32px; height: 32px; border-radius: 4px; }
+.major-search {
+  grid-column: 1 / -1; display: flex; align-items: center; gap: 10px;
+  padding: 0 10px 0 14px; color: #435e7d; border: 1px solid #b5c4d8; border-radius: 5px;
+}
+.major-search:focus-within { border-color: var(--directory-accent); }
+.major-picker .major-search input {
+  margin: 0; padding: 8px 0; min-width: 0; font-size: 16px; border: none;
+  background: transparent; box-shadow: none; outline: none; color: inherit;
+}
+.major-search input::placeholder { color: #596b7e; }
+.major-browse { display: grid; grid-template-columns: 152px minmax(0, 1fr); min-height: 0; }
+.major-browse nav, .major-results { overflow-y: auto; overscroll-behavior: contain; }
+.major-browse nav { padding: 8px 0; background: #f3f6fa; }
+.major-browse nav button {
+  display: flex; justify-content: start; height: 38px; width: 100%; padding: 0 20px;
+  border-left: 3px solid transparent;
+}
+.major-browse nav button[aria-pressed=true] {
+  background: white; font-weight: 650; color: var(--directory-accent); border-color: currentColor;
+}
+.major-results { padding: 18px 24px; }
+.major-results h3 { font-size: 15px; margin: 0 0 6px; color: var(--directory-accent); }
+.major-results section + section { border-top: 1px solid #e6ebf2; padding-top: 14px; margin-top: 12px; }
+.major-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 8px; }
+.major-grid button {
+  justify-content: space-between; text-align: left; padding: 7px 8px; min-height: 36px;
+  line-height: 1.45; overflow-wrap: anywhere; border-radius: 4px;
+}
+.major-grid small { display: block; color: #4c627e; font-size: 13px; margin-top: 3px; }
+.major-picker button:hover { background: #f0f5fc; }
+.major-picker button:focus-visible { outline-offset: -2px; }
+.major-grid button[aria-pressed=true] { color: #194b91; background: #e4edfa; font-weight: 600; }
+.major-picker footer {
+  display: flex; gap: 14px; justify-content: space-between; padding: 8px 17px;
+  border-top: 1px solid var(--directory-border); color: var(--directory-accent);
+}
+.major-picker footer button { padding: 9px 7px; }
+@media (max-width: 720px) {
+  .major-picker { width: 96vw; height: 92dvh; font-size: 14px; }
+  .major-picker header { padding: 12px 14px; gap: 10px; }
+  .major-picker header h2 { font-size: 18px; }
+  .major-browse { grid-template-columns: 88px minmax(0,1fr); }
+  .major-browse nav button { padding: 0 12px; height: 42px; }
+  .major-results { padding: 14px; }
+  .major-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); }
+  .major-grid button { min-height: 42px; padding-inline: 4px; }
+  .major-picker footer { padding: 5px 10px; }
+}
 .history-filter input { width: 16px; height: 16px; margin: 0; accent-color: var(--directory-accent); }
 .directory .job-direction-index { margin: 18px 0 0; padding: 18px 0 0; border: 0; border-top: 1px solid var(--directory-border); }
 .directory .job-direction-index h2 { margin: 0 0 10px; }

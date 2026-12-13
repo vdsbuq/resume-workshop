@@ -14,7 +14,8 @@ SEEDS += ['https://www.nowcoder.com/jobs/detail/395542','https://www.nowcoder.co
 SEEDS += ['https://talent.baidu.com/jobs/detail/INTERN/'+i for i in ['139e3bea-1454-4991-88b4-6e8e14958db9','02c27a56-1bf6-42fd-b7cf-3156b2850728','c5e698fd-dab6-4242-a570-03657c21ffb6','9ed5cd68-582b-4a4f-b612-3250a3a62735','ac9bfc68-f403-42e4-803d-13ad690293b8']]
 DIRECTIONS=json.loads((ROOT/'data/career-directions.json').read_text(encoding='utf-8-sig'))
 def direction(title):
- return next((d['id'] for d in DIRECTIONS if any(k in title for k in d['keywords'])),None)
+ return next((d['id'] for d in DIRECTIONS if any(k in title for k in d['keywords'])
+              and not any(k in title for k in d.get('exclude', []))), None)
 SEEDS += ['https://www.nowcoder.com/jobs/detail/'+i for i in ['219048','437814','474247','25274','285187']]
 SEEDS += ['https://www.nowcoder.com/jobs/detail/'+i for i in ['464857','419435','458978','453161','462580','371953','210972','185370','439650','446230','439552','439426','470297','364026','447190','169956','429159','469447','461663']]
 SEEDS += ['https://talent.baidu.com/jobs/detail/INTERN/'+i for i in ['24f9253e-9524-4d7a-87f8-ef31f9a3dd40', 'e2d04cbc-08d4-4dd0-9fc1-803bb10ef55d', '076e4cd6-d07f-40ac-882f-93dfddd84d91', '0ad545f8-07df-42f1-9a10-28e79d5dc407', '88eaf53d-b89d-4b9a-96c6-6b22791474ac', '48b3b420-6001-4950-89ae-161cbb03c8ae', 'f4aa7aac-3d94-43b6-9762-ced2340391af', '0016a3f3-f5d4-4930-b23b-a58b5dc093a8', '86ea29ad-f00f-4688-a003-4acb0c0778e3', '3f99034a-0491-4303-911b-6a742d64d400', '1eed2d7d-f373-4585-8646-f8e964aee3b1', 'ac539eb3-99f6-4b5d-88cc-23fecd9fca92', 'c351df3e-6f13-49d5-9252-8adaeff4a7be', '11e8fdcb-1120-48d8-b32b-bf656a74c11f', '3c4c99ac-e48d-4012-9ee2-c2f4e2b031a1', 'ee085594-48e5-4028-8345-c4033cbe439d', '866c315d-59b1-4664-a85c-c5f78ed979cd', '5814ff27-373f-4c3e-be0f-052ec8b79454']]
@@ -85,7 +86,10 @@ def failed(previous, now, error, missing=False):
 
 SEARCHES = ['销售', '行政', '翻译', '新闻', '财务', '法务', '供应链', '机械',
             '嵌入式', '后端', '市场', '设计', '编辑', '审计', '物流', '数据分析',
-            '人力资源', '用户研究', '前端', '算法', '商务拓展', '自动化', '本地化', '测试']
+            '人力资源', '用户研究', '前端', '算法', '商务拓展', '自动化', '本地化', '测试',
+            '教研', '医药', '建筑设计', '工程造价', '电气', '新能源', '食品', '农业',
+            '材料分析', '化学', '视频剪辑', '体育赛事', '酒店', '电商', '游戏策划', '助教',
+            '环保', 'GIS', '博物馆', '药学']
 DETAIL_URL = re.compile(r'https://(?:talent\.baidu\.com/jobs/detail/INTERN/[a-f0-9-]{36}|www\.nowcoder\.com/jobs/detail/[0-9]+|www\.shixiseng\.com/intern/inn_[a-z0-9]+)')
 
 def timestamp():

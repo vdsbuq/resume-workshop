@@ -1,6 +1,7 @@
 import {useState, type ReactNode} from 'react';
 import {Bookmark, ChevronDown, Search, X} from 'lucide-react';
-import {directions, majorGroups, majors, suggestedDirections, classifyDirection, directionLabel} from '@/lib/career-directions';
+import {directions, suggestedDirections, classifyDirection, directionLabel, majorRelevance} from '@/lib/career-directions';
+import MajorPicker from './major-picker';
 import {sourceDate, usableJob, verificationOverdue, type JobRecord, type JobFeed} from '@/lib/job-feed';
 import {ScheduleFinder} from './preparation-tools';
 
@@ -75,19 +76,22 @@ export default function JobDirectory(props: Props) {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [sort, setSort] = useState('recent');
   const preferred = suggestedDirections(major);
+  const relevance = new Map(results.map(job => [job.id, majorRelevance(major, job.title, job.requirements)]));
   const rank = (id:string) => preferred.includes(id) ? preferred.indexOf(id) : preferred.length;
   const counts = new Map<string,number>();
   for (const job of pool) {
     const id = classifyDirection(job.title);
     counts.set(id, (counts.get(id) || 0) + 1);
   }
-  const categories = [...directions].sort((a,b)=>rank(a.id)-rank(b.id));
+  const categories = [...directions].sort((a,b)=>rank(a.id)-rank(b.id) || (counts.get(b.id)||0)-(counts.get(a.id)||0));
   const companies = [...new Set(pool.filter(job=>direction==='all'||classifyDirection(job.title)===direction).map(job=>job.company))].sort((a,b)=>a.localeCompare(b,'zh-CN'));
   if (company && !companies.includes(company)) companies.unshift(company);
   const ordered = [...results].sort((a,b) => {
     const active = Number(usableJob(b))-Number(usableJob(a));
     if (active) return active;
     if (sort==='company') return a.company.localeCompare(b.company,'zh-CN');
+    const byMajor = (relevance.get(b.id) ?? 0) - (relevance.get(a.id) ?? 0);
+    if (byMajor) return byMajor;
     if (direction==='all' && preferred.length) {
       const diff = rank(classifyDirection(a.title))-rank(classifyDirection(b.title));
       if (diff) return diff;
@@ -114,14 +118,15 @@ export default function JobDirectory(props: Props) {
     {props.message && <p className="feed-warning" role="status">{props.message}</p>}
     <section className="jobs-board directory">
       <aside className="job-filters">
-        <button className="mobile-filter-toggle" aria-expanded={filtersOpen} aria-controls="job-filter-fields" onClick={()=>setFiltersOpen(!filtersOpen)}>{directionLabel(direction)}<span>{filtersOpen?'收起筛选':'筛选岗位'} <ChevronDown size={15}/></span></button>
+        <button className="mobile-filter-toggle" aria-expanded={filtersOpen} aria-controls="job-filter-fields" onClick={()=>setFiltersOpen(!filtersOpen)}>{direction==='all' && preferred.length ? major : directionLabel(direction)}<span>{filtersOpen?'收起筛选':'筛选岗位'} <ChevronDown size={15}/></span></button>
         <div id="job-filter-fields" className={filtersOpen?'filter-fields expanded':'filter-fields'}>
           <div className="career-filter">
-            <label>专业背景<select aria-label="专业背景" value={major} onChange={event=>{props.onMajor(event.target.value); onFilter('all','',search,history);}}>
-              <option>{majors[0]}</option>
-              {majorGroups.map(group=><optgroup label={group.label} key={group.label}>{group.majors.map(name=><option key={name}>{name}</option>)}</optgroup>)}
-              <option>其他专业</option>
-            </select></label>
+            <MajorPicker value={major} onChange={value=>{
+              props.onMajor(value);
+              onFilter('all','',search,history);
+              setSort('recent');
+              setFiltersOpen(false);
+            }}/>
             <label>目标企业<select value={company} onChange={event=>onFilter(direction,event.target.value,search,history)}>
               <option value="">不限企业</option>{companies.map(name=><option key={name}>{name}</option>)}
             </select></label>
@@ -139,7 +144,7 @@ export default function JobDirectory(props: Props) {
         <div className="directory-bar">
           <h2 aria-live="polite"><b>{results.length}</b> 个岗位<span>{new Set(results.map(job=>job.company)).size} 家企业</span></h2>
           <select aria-label="岗位排序" value={sort} onChange={event=>setSort(event.target.value)}>
-            <option value="recent">{preferred.length && direction==='all' ? '专业相关优先':'最近更新'}</option>
+            <option value="recent">{preferred.length ? '专业相关优先':'最近更新'}</option>
             <option value="company">按企业排序</option>
           </select>
         </div>
@@ -153,7 +158,9 @@ export default function JobDirectory(props: Props) {
           return <article className="vacancy" key={job.id}>
             <button type="button" className="vacancy-open" onClick={()=>onSelect(job.id)}>
               <strong>{job.title.replace(/[（(]J\d+[）)]$/, '')}</strong>
-              <span className="vacancy-meta">{job.company}{job.city && <span>{job.city}</span>}</span>
+              <span className="vacancy-meta">{job.company}{job.city && <span>{job.city}</span>}
+                {relevance.get(job.id) === 2 && <span className="major-mention">{job.requirements.includes(major) ? '任职要求' : '岗位名称'}提及「{major}」</span>}
+              </span>
               <span className="vacancy-date"><VacancyDate job={job}/></span>
             </button>
             <button type="button" className="save-vacancy" aria-label={(saved?'取消收藏':'收藏')+job.title} title={saved?'取消收藏':'收藏岗位'} aria-pressed={saved} onClick={()=>props.onBookmark(job.id)}>

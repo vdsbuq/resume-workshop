@@ -25,6 +25,7 @@
 !app/career/directory.css
 !app/career/job-comparison.tsx
 !app/career/job-directory.tsx
+!app/career/major-picker.tsx
 !app/career/page.tsx
 !app/career/preparation.css
 !app/career/preparation.tsx
@@ -44,6 +45,7 @@
 !lib/resume.ts
 !lib/sample-photo.ts
 !data/career-directions.json
+!data/majors.json
 !data/jobs.json
 !scripts/collect_jobs.py
 !scripts/shixiseng.py
