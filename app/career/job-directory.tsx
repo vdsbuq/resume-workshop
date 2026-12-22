@@ -4,6 +4,7 @@ import {directions, suggestedDirections, classifyDirection, directionLabel, majo
 import MajorPicker from './major-picker';
 import {sourceDate, usableJob, verificationOverdue, type JobRecord, type JobFeed} from '@/lib/job-feed';
 import {ScheduleFinder} from './preparation-tools';
+import {compareClosing,deadlineInfo} from '@/lib/job-deadlines';
 
 const names: Record<string,string> = {
   'talent.baidu.com':'百度招聘', 'www.nowcoder.com':'牛客', 'www.shixiseng.com':'实习僧',
@@ -35,7 +36,7 @@ type Props = {
 function SyncDetails({data, refreshing, message, refresh}: Pick<Props,'data'|'refreshing'|'message'|'refresh'>) {
   const delayed = Date.now() - Date.parse(data.generatedAt) > 12*3600000;
   return <details className="feed-status">
-    <summary>{message ? '当前使用备份' : delayed ? '更新延迟' : '更新于 ' + chinaTime.format(new Date(data.generatedAt))}<ChevronDown size={16}/></summary>
+    <summary>{message ? '更新提示' : delayed ? '更新延迟' : '更新于 ' + chinaTime.format(new Date(data.generatedAt))}<ChevronDown size={16}/></summary>
     <div>
       <strong>最近一次采集</strong>
       <p>{new Date(data.generatedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})}</p>
@@ -51,14 +52,16 @@ function SyncDetails({data, refreshing, message, refresh}: Pick<Props,'data'|'re
   </details>;
 }
 
-function VacancyDate({job}: {job: JobRecord}) {
+export function VacancyDate({job}: {job: JobRecord}) {
   if (verificationOverdue(job)) return <span className="listing-alert">核查超期</span>;
   if (!usableJob(job)) return <span className="listing-alert">{job.availability==='unavailable' ? '来源失效' : '已截止'}</span>;
-  if (job.syncStatus === 'failed') return <span className="listing-alert">更新待核实</span>;
-  if (typeof job.deadline === 'string' && /^\d{4}-\d\d-\d\d$/.test(job.deadline)) {
-    return <time dateTime={job.deadline}>{job.deadline.replaceAll('-','/')} 截止</time>;
-  }
-  return job.published ? <time dateTime={job.published}>{job.published.slice(0,10).replaceAll('-','/')} 发布</time> : null;
+  const info=deadlineInfo(job);
+  return <>
+    {job.syncStatus === 'failed' && <span className="listing-alert">待核实　</span>}
+    {info ? <time dateTime={info.dateTime} title="北京时间" className={info.relative?'closing-soon':undefined}>
+      {info.label} {info.relative||'截止'}
+    </time> : job.published ? <time dateTime={job.published}>{job.published.slice(0,10).replaceAll('-','/')} 发布</time> : null}
+  </>;
 }
 
 export function DirectorySearch({label,value,onChange}: {
@@ -66,7 +69,7 @@ export function DirectorySearch({label,value,onChange}: {
 }) {
   return <div className="search-jobs">
     <Search size={20} aria-hidden="true"/>
-    <input aria-label={label} value={value} placeholder={label} onChange={event=>onChange(event.target.value)}/>
+    <input maxLength={500} aria-label={label} value={value} placeholder={label} onChange={event=>onChange(event.target.value)}/>
     {value && <button type="button" aria-label="清空搜索" onClick={()=>onChange('')}><X size={18}/></button>}
   </div>;
 }
@@ -86,10 +89,15 @@ export default function JobDirectory(props: Props) {
   const categories = [...directions].sort((a,b)=>rank(a.id)-rank(b.id) || (counts.get(b.id)||0)-(counts.get(a.id)||0));
   const companies = [...new Set(pool.filter(job=>direction==='all'||classifyDirection(job.title)===direction).map(job=>job.company))].sort((a,b)=>a.localeCompare(b,'zh-CN'));
   if (company && !companies.includes(company)) companies.unshift(company);
+  const now = Date.now();
   const ordered = [...results].sort((a,b) => {
     const active = Number(usableJob(b))-Number(usableJob(a));
     if (active) return active;
     if (sort==='company') return a.company.localeCompare(b.company,'zh-CN');
+    if (sort==='deadline') {
+      const closing = compareClosing(a,b,now);
+      if (closing) return closing;
+    }
     const byMajor = (relevance.get(b.id) ?? 0) - (relevance.get(a.id) ?? 0);
     if (byMajor) return byMajor;
     if (direction==='all' && preferred.length) {
@@ -107,12 +115,13 @@ export default function JobDirectory(props: Props) {
   }
   function reset() {
     onFilter('all','','',false);
+    setSort('recent');
     setFiltersOpen(false);
   }
   return <>
     <header className="directory-header">
       <h1 className="portal-heading">实习岗位</h1>
-      <DirectorySearch label="搜索岗位、企业或城市" value={search} onChange={value=>onFilter(direction,company,value,history)}/>
+      <DirectorySearch label="搜索岗位、企业、城市或技能" value={search} onChange={value=>onFilter(direction,company,value,history)}/>
       <SyncDetails {...props}/>
     </header>
     {props.message && <p className="feed-warning" role="status">{props.message}</p>}
@@ -145,6 +154,7 @@ export default function JobDirectory(props: Props) {
           <h2 aria-live="polite"><b>{results.length}</b> 个岗位<span>{new Set(results.map(job=>job.company)).size} 家企业</span></h2>
           <select aria-label="岗位排序" value={sort} onChange={event=>setSort(event.target.value)}>
             <option value="recent">{preferred.length ? '专业相关优先':'最近更新'}</option>
+            <option value="deadline">最早截止</option>
             <option value="company">按企业排序</option>
           </select>
         </div>

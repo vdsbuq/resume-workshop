@@ -186,4 +186,4 @@ export function classifyDirection(title: string) {
     !direction.exclude?.some(word => title.includes(word))
   )?.id ?? '';
 }
-export function directionLabel(id:string){return id==='all'?'全部方向':directions.find(d=>d.id===id)?.label||'数据分析实习';}
+export function directionLabel(id:string){return id==='all'?'全部方向':directions.find(d=>d.id===id)?.label||'其他岗位';}

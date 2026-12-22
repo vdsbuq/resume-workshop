@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import {requirementEvidence, skillRules} from '@/lib/career';
-import {matchesSearch, usableJob, type JobRecord} from '@/lib/job-feed';
+import {matchesSearch, type JobRecord} from '@/lib/job-feed';
+import {VacancyDate} from './job-directory';
 
 import {Changes} from './preparation-tools';
 
@@ -8,12 +9,13 @@ type Props = {
   jobs: JobRecord[];
   favorites: string[];
   onRemove: (id: string) => void;
+  onOpenJob: (id:string) => void;
   onBrowse: () => void;
   query: string;
   onClear: () => void;
 };
 
-export default function JobComparison({jobs, favorites, onRemove, onBrowse, query, onClear}: Props) {
+export default function JobComparison({jobs, favorites, onRemove, onOpenJob, onBrowse, query, onClear}: Props) {
   const [selection,setSelection] = useState<string[]>([]);
   const records = new Map(jobs.map(job=>[job.id,job]));
   const visible = favorites.filter(id => {
@@ -59,9 +61,11 @@ export default function JobComparison({jobs, favorites, onRemove, onBrowse, quer
           <div className="prep-row-title">
             <h3><label htmlFor={checkboxId}>{job ? job.title.replace(/[（(]J\d+[）)]$/, '') : '岗位已移出目录'}</label></h3>
             {job && <div className="vacancy-meta">
-              {job.company}{job.city && <span>{job.city}</span>}{!usableJob(job) && <span>历史岗位</span>}
+              {job.company}{job.city && <span>{job.city}</span>}
+              <span><VacancyDate job={job}/></span>
             </div>}
           </div>
+          {job && <button type="button" className="prep-link" onClick={()=>onOpenJob(id)}>查看岗位</button>}
           <button type="button" className="prep-link" onClick={() => {
             setSelection(previous => previous.filter(key => key !== id));
             onRemove(id);
@@ -75,6 +79,7 @@ export default function JobComparison({jobs, favorites, onRemove, onBrowse, quer
         <table><caption>任职要求对比</caption><thead><tr><th scope="col">对比项</th>{compared.map(job=><th key={job.id} scope="col"><a href={job.url} target="_blank" rel="noreferrer">{job.title}</a></th>)}</tr></thead>
           <tbody><tr><th scope="row">企业</th>{compared.map(job=><td key={job.id}>{job.company}</td>)}</tr>
           <tr><th scope="row">城市</th>{compared.map(job=><td key={job.id}>{job.city||'详见原文'}</td>)}</tr>
+          <tr><th scope="row">招聘时间</th>{compared.map(job=><td key={job.id}><VacancyDate job={job}/></td>)}</tr>
           {skills.map(({rule,evidence})=><tr key={rule.name}><th scope="row">{rule.name}</th>{compared.map((job,i)=><td key={job.id}>{evidence[i]?<details><summary>查看原句</summary><p>{evidence[i]}</p></details>:'原文未提及'}</td>)}</tr>)}</tbody>
         </table>
       </div>

@@ -37,15 +37,39 @@ def plain_text(fragment):
     return "\n".join(" ".join(line.split()) for line in text.splitlines() if line.strip())
 
 
-def split_description(text):
+SECTION = re.compile(
+    r"(?:^|(?<=[\s。！？；;])|(?=【))(?:[一二三四五六七八九十\d]+[、.．）)]\s*)?【?"
+    r"(?:(?P<standard>岗位要求|任职要求|任职资格|职位要求|招聘要求|应聘要求|任职条件|实习要求|岗位条件|资质要求)"
+    r"|(?P<extra>工作要求|语言要求|专业要求|能力要求|技能要求|基本条件|必备要求|职责要求|任职者要求|"
+    r"实习生要求|人员要求|应聘条件|其他要求|我们希望你|教育背景|要求)"
+    r"|(?P<other>岗位职责|工作职责|职责描述|工作内容|职位职责|主要职责|福利待遇|其他福利|实习收获|"
+    r"实习安排与待遇|实习待遇|工作时间|工作地点|您可以获得|你将获得))"
+    r"[ \t]*(?P<note>[（(][^）)\n]{1,60}[）)])?[ \t]*(?:】[：:]?|[：:]|(?=\n))\s*"
+)
+
+
+def split_description(text, summary=""):
+    text, invisible_spaces = re.subn(r"[\u200b\ufeff]", "", text)
     text = re.sub(r"^【?(?:岗位职责|工作职责|职责描述|工作内容|职位职责)】?\s*[：:]?\s*", "", text)
-    heading = re.search(
-        r"【?(?:岗位要求|任职要求|任职资格|职位要求|招聘要求|应聘要求|任职条件|实习要求|岗位条件|资质要求)"
-        r"(?:】[：:]?|[：:]|(?=\n))\s*", text
-    )
-    if not heading:
-        return text, ""
-    return text[:heading.start()].strip(), text[heading.end():].strip()
+    headings = list(SECTION.finditer(text))
+    duties, requirements = [], []
+    start = 0
+    for i, heading in enumerate(headings):
+        if heading["other"]:
+            continue
+        end = headings[i + 1].start() if i + 1 < len(headings) else len(text)
+        body = text[heading.end():end].strip()
+        if not body:
+            continue
+        duties.append(text[start:heading.start()].strip())
+        # Keep attendance and degree metadata for jobs previously shown with
+        # only a summary, even after extracting an additional requirements block.
+        if not requirements and summary and (heading["extra"] or heading["note"] or invisible_spaces):
+            requirements.append(summary)
+        requirements.append(body)
+        start = end
+    duties.append(text[start:].strip())
+    return "\n".join(filter(None, duties)), "\n".join(requirements) or summary
 
 
 def parse(page, url, *, now=None):
@@ -65,10 +89,9 @@ def parse(page, url, *, now=None):
     refreshed = re.search(r"(\d{4}-\d\d-\d\d)\s+\d\d:\d\d:\d\d\s*刷新", text[:description.start()])
     name, company = (html.unescape(value).strip() for value in title.groups())
     location = html.unescape(city[1]).strip()
-    duties, requirements = split_description(description[1].strip())
-    if not requirements:
-        fields = re.findall(r'<span class="job_(?:academic|week|time)\b[^"]*"[^>]*>([^<]+)</span>', page)
-        requirements = "，".join(plain_text(field) for field in fields[:3])
+    fields = re.findall(r'<span class="job_(?:academic|week|time)\b[^"]*"[^>]*>([^<]+)</span>', page)
+    summary = "，".join(plain_text(field) for field in fields[:3])
+    duties, requirements = split_description(description[1].strip(), summary)
     if not (name and company and location and (duties or requirements)) or re.search(
         r"[\ue000-\uf8ff\ufffd]", name + company + location + duties + requirements
     ):

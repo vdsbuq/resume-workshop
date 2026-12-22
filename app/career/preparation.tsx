@@ -1,31 +1,33 @@
 import {useRef, useState} from 'react';
 import {
   ArrowRight, Bookmark, BriefcaseBusiness, ChevronDown, ChevronRight,
-  Download, ExternalLink, FileInput, ListChecks, NotebookPen, Send, Upload,
+  Download, ExternalLink, FileInput, ListChecks, MessagesSquare, NotebookPen, Send, Upload,
 } from 'lucide-react';
 import type {Application} from '@/lib/applications';
-import type {skillRules} from '@/lib/career';
 import type {JobRecord} from '@/lib/job-feed';
+import {needsPractice, practiceKey, type PracticeNeed, type PracticePlan} from '@/lib/practice-plans';
 import {practiceResources} from '@/lib/practice-resources';
 import Applications from './applications';
+import {InterviewHistory,type PracticeProps} from './interview';
 import JobComparison from './job-comparison';
 import {DirectorySearch} from './job-directory';
 import {Coursework} from './preparation-tools';
+import ResumeProject from './resume-project';
 
 const levels = ['已有实践', '学过待实践', '需要学习'] as const;
 export type Status = '' | typeof levels[number];
-type Skill = typeof skillRules[number] & {evidence: {text:string; job:JobRecord}[]};
 
 type Props = {
   step:number; onStep:(next:number)=>void;
   ready:boolean; saveState:string; message:string;
   backup:()=>void; restore:(file?:File)=>Promise<void>;
   jobs:JobRecord[]; selectedJob?:JobRecord; direction:string; scope:string; jobCount:number;
-  onBrowse:()=>void; favorites:string[]; onRemove:(id:string)=>void;
+  onOpenJob:(id:string)=>void; onBrowse:()=>void; favorites:string[]; onRemove:(id:string)=>void;
   applications:Application[]; onApplications:(items:Application[])=>void;
+  practice:PracticeProps; onDeleteInterview:(id:string)=>void;
   material:string; onMaterial:(text:string)=>void; importResume:()=>void;
-  needs:Skill[]; states:Record<string,Status>; onStatus:(name:string,value:Status)=>void;
-  plans:Skill[]; completed:Record<string,boolean>; notes:Record<string,string>;
+  needs:PracticeNeed[]; states:Record<string,Status>; onStatus:(name:string,value:Status)=>void;
+  plans:PracticePlan[]; completed:Record<string,boolean>; notes:Record<string,string>;
   onComplete:(key:string,checked:boolean)=>void; onNote:(name:string,text:string)=>void;
   download:()=>void;
 };
@@ -35,6 +37,7 @@ const sections = [
   {title:'实践计划', icon:ListChecks, search:'搜索练习或技能'},
   {title:'收藏与对比', icon:Bookmark, search:'搜索收藏的岗位、企业或城市'},
   {title:'投递记录', icon:Send, search:'搜索投递的岗位或企业'},
+  {title:'面试练习', icon:MessagesSquare, search:'搜索练习岗位、企业或题目方向'},
 ];
 
 function Backup({ready, saveState, backup, restore}: Pick<Props,'ready'|'saveState'|'backup'|'restore'>) {
@@ -83,7 +86,7 @@ function Skills({p,query,clear}: {p:Props; query:string; clear:()=>void}) {
     <div className="directory-tools prep-tools prep-skill-bar">
       <h3>岗位技能</h3>
       <span aria-live="polite">{query ? '找到 '+visible.length+' 项' : '已确认 '+confirmed+' / '+needs.length}</span>
-      {filled && confirmed>0 && visible.length>4 && <button className="prep-link" onClick={()=>onStep(2)}>查看实践计划 <ChevronRight size={15}/></button>}
+      {p.plans.length>0 && <button className="prep-link" onClick={()=>onStep(2)}>查看实践计划 <ChevronRight size={15}/></button>}
       {!filled && needs.length>0 && <span>填写经历后可标记掌握情况</span>}
     </div>
     {!visible.length && <div className="career-empty">
@@ -106,7 +109,7 @@ function Skills({p,query,clear}: {p:Props; query:string; clear:()=>void}) {
         <div className="prep-levels" role="group" aria-label={n.name+'准备情况'}>
           {levels.map(level=>{
             const active=states[n.name]===level;
-            return <button key={level} disabled={!filled} aria-pressed={active}
+            return <button key={level} disabled={!filled && !active} aria-pressed={active}
               onClick={()=>onStatus(n.name,active?'':level)}>{level}</button>;
           })}
         </div>
@@ -114,7 +117,7 @@ function Skills({p,query,clear}: {p:Props; query:string; clear:()=>void}) {
     })}
     {visible.length>0 && <div className="prep-footer">
       <button className="career-secondary" onClick={()=>onStep(0)}>返回岗位</button>
-      <button className="career-primary" disabled={!confirmed} onClick={()=>onStep(2)}>查看实践计划 <ArrowRight size={16}/></button>
+      <button className="career-primary" disabled={!confirmed && !p.plans.length} onClick={()=>onStep(2)}>查看实践计划 <ArrowRight size={16}/></button>
     </div>}
   </section>;
 }
@@ -122,28 +125,49 @@ function Skills({p,query,clear}: {p:Props; query:string; clear:()=>void}) {
 function Plans({p,query,clear}: {p:Props; query:string; clear:()=>void}) {
   const {plans, states, needs, completed, onStep} = p;
   const pending = needs.filter(n=>!states[n.name]).length;
-  const visible = plans.filter(n=>[n.name,n.project,...n.steps].some(t=>t.toLowerCase().includes(query)));
+  const savedCount = plans.filter(plan=>plan.saved).length;
+  const visible = plans.filter(n=>[n.name,n.project,...n.steps,p.notes[n.name]||''].some(t=>t.toLowerCase().includes(query)));
   return <section className="job-results prep-panel">
     <div className="directory-bar prep-bar">
       <h2>实践计划<span>{plans.length} 项练习</span></h2>
       {plans.length>0 && <button className="prep-link" onClick={p.download}><Download size={16}/>下载全部计划</button>}
     </div>
     <div className="directory-tools prep-tools">
-      <span>{pending ? pending+' 项技能待确认' : needs.length ? '技能已全部确认' : '暂无可对照的技能'}</span>
+      {savedCount>0 && <span>自选 {savedCount} 项</span>}
+      {needs.length>0 && <span>{pending ? pending+' 项技能待确认' : '技能已全部确认'}</span>}
       <button className="prep-link" onClick={()=>onStep(1)}>调整准备情况 <ChevronRight size={15}/></button>
     </div>
     {!visible.length && <div className="career-empty">
       <h3>{query?'没有匹配的练习':'暂无实践计划'}</h3>
-      {!query && <p>在「我的经历」中将技能标为「学过待实践」或「需要学习」，即可查看对应练习。</p>}
-      <button className="career-primary" onClick={query?clear:()=>onStep(1)}>{query?'清空搜索':'确认岗位技能'}</button>
+      {query ? <button className="career-primary" onClick={clear}>清空搜索</button> : <>
+        <p>从岗位详情的「项目练习」中挑选项目，或在「我的经历」中标记需要练习的技能。</p>
+        <div className="prep-plan-start">
+          <button className="career-primary" onClick={p.onBrowse}>找实习</button>
+          {needs.length>0 && <button className="career-secondary" onClick={()=>onStep(1)}>确认岗位技能</button>}
+        </div>
+      </>}
     </div>}
     {visible.map(plan=>{
-      const {name,project,steps,deliverables} = plan;
+      const {name,project,steps,deliverables,saved,evidence} = plan;
+      const sources = new Map(evidence.map(e=>[e.job.id,e]));
+      const fromAssessment = sources.size>0 && needsPractice(states[name]);
       const done=steps.filter((_,i)=>completed[name+':'+i]).length;
       const resources=practiceResources[name] || [];
       return <article className="prep-row prep-plan" key={name}>
-        <h3>{project}</h3>
-        <div className="vacancy-meta">{name}<span>{states[name]}</span></div>
+        <div className="prep-row-head">
+          <div className="prep-row-title">
+            <h3>{project}</h3>
+            <div className="vacancy-meta">
+              {name}
+              <span>{saved ? (fromAssessment?'自选练习 · 岗位对照':'自选练习') : '岗位对照'}</span>
+              {states[name] && <span>{states[name]}</span>}
+            </div>
+          </div>
+          <button type="button" className="prep-link" disabled={!p.ready}
+            onClick={()=>p.onComplete(practiceKey(name),!saved)}>
+            {saved?'移出自选':'加入自选'}
+          </button>
+        </div>
         <div className="career-progress"><progress aria-label={project+'完成进度'} max={steps.length} value={done}/><span>{done} / {steps.length} 步已完成</span></div>
         {steps.map((task,i)=><label className="career-task" key={task}>
           <input type="checkbox" checked={!!completed[name+':'+i]} onChange={e=>p.onComplete(name+':'+i,e.target.checked)}/>
@@ -154,6 +178,14 @@ function Plans({p,query,clear}: {p:Props; query:string; clear:()=>void}) {
           <textarea rows={3} maxLength={5000} value={p.notes[name]||''} onChange={e=>p.onNote(name,e.target.value)}
             placeholder="记录自己完成的工作、结果和作品地址。"/>
         </label>
+        <div className="project-actions">
+          <ResumeProject name={project} record={p.notes[name]||''}/>
+        </div>
+        {sources.size>0 && <details><summary>查看{sources.size}个岗位的要求原文</summary>
+          {[...sources.values()].map(({text,job})=><blockquote key={job.id}>
+            {text}<a href={job.url} target="_blank" rel="noreferrer">{job.company} · {job.title} <ExternalLink size={13}/></a>
+          </blockquote>)}
+        </details>}
         {resources.length>0 && <details><summary>学习资源</summary>
           {resources.map(r=><p key={r.url}><a href={r.url} target="_blank" rel="noreferrer">{r.title} <ExternalLink size={13}/></a>　{r.note}</p>)}
         </details>}
@@ -172,7 +204,7 @@ export default function Preparation(p:Props) {
   const clear=()=>setSearch('');
   const counts=[
     p.needs.length ? p.needs.filter(n=>p.states[n.name]).length+' / '+p.needs.length : '0',
-    p.plans.length, p.favorites.length, p.applications.length,
+    p.plans.length, p.favorites.length, p.applications.length, p.practice.interviews.length,
   ];
   return <>
     <header className="directory-header prep-header">
@@ -203,10 +235,12 @@ export default function Preparation(p:Props) {
       </aside>
       {step===1 && <Skills p={p} query={query} clear={clear}/>}
       {step===2 && <Plans p={p} query={query} clear={clear}/>}
-      {step===3 && <JobComparison jobs={p.jobs} favorites={p.favorites} onRemove={p.onRemove}
+      {step===3 && <JobComparison onOpenJob={p.onOpenJob} jobs={p.jobs} favorites={p.favorites} onRemove={p.onRemove}
         onBrowse={p.onBrowse} query={query} onClear={clear}/>}
-      {step===4 && <Applications items={p.applications} onChange={p.onApplications}
+      {step===4 && <Applications practice={p.practice} items={p.applications} onChange={p.onApplications}
         onBrowse={p.onBrowse} query={query} onClear={clear}/>}
+      {step===5 && <InterviewHistory practice={p.practice} onBrowse={p.onBrowse} query={query}
+        onClear={clear} onDelete={p.onDeleteInterview}/>}
     </div>
   </>;
 }

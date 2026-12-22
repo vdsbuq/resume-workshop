@@ -1,4 +1,5 @@
-import json,unittest,sys
+import datetime,json,unittest,sys
+from tempfile import TemporaryDirectory
 from pathlib import Path
 from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -22,7 +23,6 @@ class CollectorTests(unittest.TestCase):
   with self.assertRaises(ValueError):m.parse('<html>login</html>','url')
  def test_reject_unrelated(self):
   with self.assertRaises(ValueError):m.parse('"postInfo":'+json.dumps({'name':'宠物护理实习生'}),'url')
-if __name__=='__main__':unittest.main()
 class RefreshTests(unittest.TestCase):
  def test_partial_run_is_not_a_job_failure(self):
   self.assertEqual(m.result_status(87,100,[{}]*13),'partial')
@@ -38,6 +38,53 @@ class RefreshTests(unittest.TestCase):
   self.assertEqual(len(set(urls)),100)
   self.assertEqual(urls[:16],new[:16])
   self.assertEqual(urls[16:],[str(index) for index in range(84)])
+ def test_queue_rotates_archived_jobs_without_displacing_active_records(self):
+  records = {f'closed{i}':{'availability':'closed','lastAttemptAt':f'2000-{i:02}'} for i in range(25)}
+  records.update({f'active{i}':{'lastAttemptAt':f'2026-{i:03}'} for i in reversed(range(140))})
+  found = [f'new{i}' for i in range(100)]
+  for expand, new_count, active_count, history_count in [(False,16,76,8),(True,80,18,2)]:
+   urls=m.collect_queue(records,found,expand)
+   self.assertEqual(len(set(urls)),100)
+   self.assertEqual(urls[:new_count],found[:new_count])
+   self.assertEqual([s for s in urls if s.startswith('active')],[f'active{i}' for i in range(active_count)])
+   self.assertEqual([s for s in urls if s.startswith('closed')],[f'closed{i}' for i in range(history_count)])
+  for url in m.collect_queue(records,found,False):
+   if url in records:records[url]['lastAttemptAt']='2099'
+  again=m.collect_queue(records,found,False)
+  self.assertIn('closed8',again)
+  self.assertNotIn('closed0',again)
+  self.assertEqual(len(records),165)
+ def test_queue_keeps_deadlines_and_temporary_failures_in_sync_with_directory(self):
+  now=datetime.datetime.fromisoformat('2026-12-20T16:00:00+00:00')
+  for job in [
+   {'availability':'closed'}, {'availability':'unavailable'}, {'deadline':'2026-12-20'},
+   {'deadline':now.timestamp()*1000-1},
+   {'syncStatus':'failed','lastVerifiedAt':(now-datetime.timedelta(days=7,seconds=1)).isoformat()},
+   {'syncStatus':'failed','collectedAt':'2026-11-12T12:00:00+00:00'},
+  ]:
+   self.assertTrue(m.historical_job(job,now),job)
+  for job in [
+   {'deadline':'2026-12-21'}, {'deadline':now.timestamp()*1000}, {'deadline':'not listed'},
+   {'syncStatus':'failed','lastVerifiedAt':(now-datetime.timedelta(days=7)).isoformat()},
+   {'syncStatus':'ok','lastVerifiedAt':'2026-11-12T12:00:00+00:00'}, {},
+  ]:
+   self.assertFalse(m.historical_job(job,now),job)
+ def test_small_active_pool_limits_archived_requests_and_startup_keeps_seeds(self):
+  records={str(i):{'availability':'closed'} for i in range(100)}
+  self.assertEqual(len(m.collect_queue(records,[],False)),10)
+  self.assertEqual(m.collect_queue({},[m.SEED,m.SEED],False),list(dict.fromkeys(m.SEEDS)))
+ def test_explicit_urls_bypass_queue_even_for_closed_jobs(self):
+  with TemporaryDirectory() as tmp, patch.object(m,'ROOT',Path(tmp)), patch.object(m.time,'sleep'), \
+       patch.object(m,'collect_queue',side_effect=AssertionError('Unexpected queue')), \
+       patch.object(m,'fetch_allowed',return_value='html') as fetch, \
+       patch.object(m,'parse',return_value={'id':'a','title':'数据分析实习生','availability':'listed','url':m.SEED}), \
+       patch.object(sys,'argv',['collector','--url',m.SEED,'--url',m.SEED]), patch.object(m,'report'):
+   path=Path(tmp)/'data/jobs.json'
+   path.parent.mkdir()
+   path.write_text(json.dumps({'jobs':[{'id':'a','url':m.SEED,'availability':'closed'}]}),encoding='utf8')
+   m.main()
+   fetch.assert_called_once_with(m.SEED,{})
+   self.assertEqual(json.loads(path.read_text(encoding='utf8'))['jobs'][0]['availability'],'listed')
  def test_transient_timeout_retries_but_404_does_not(self):
   with patch.object(m.time,'sleep'),patch.object(m,'fetch_once',side_effect=[TimeoutError(),'page']) as fetch_once:
    self.assertEqual(m.fetch('example'),'page')
@@ -54,3 +101,5 @@ class RefreshTests(unittest.TestCase):
   old={'requirements':'SQL','lastVerifiedAt':'t1','availability':'listed'};v=m.failed(old,'t2','timeout');self.assertEqual(v['requirements'],'SQL');self.assertEqual(v['lastVerifiedAt'],'t1');self.assertEqual(v['availability'],'listed');self.assertEqual(v['syncStatus'],'failed')
  def test_missing_source_is_not_network_failure(self):
   self.assertEqual(m.failed({'availability':'listed'},'t2','404',True)['availability'],'unavailable')
+
+if __name__=='__main__':unittest.main()

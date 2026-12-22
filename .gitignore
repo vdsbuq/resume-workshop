@@ -13,3 +13,9 @@ test-results/
 data/*.sqlite
 __pycache__/
 data/refresh-logs/
+
+# Local build packages, screenshots and scratch files
+/output/
+/tmp/
+/data/*.tmp
+/data/*.sqlite-*

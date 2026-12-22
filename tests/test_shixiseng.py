@@ -70,6 +70,35 @@ class ShixisengTests(unittest.TestCase):
         self.assertIn("熟悉 Excel", job["duties"])
         self.assertEqual(job["requirements"], "本科，4天／周，实习3个月")
 
+    def test_additional_headings_retain_schedule_and_extract_qualifications(self):
+        for heading in ("工作要求：", "语言要求:", "二、专业要求", "3. 能力要求", "【必备要求】",
+                        "职责要求", "要求：", "我们希望你", "任职资格（学历、技能等要求）"):
+            with self.subTest(heading=heading):
+                job = shixiseng.parse(PAGE.replace("任职资格：", heading), URL, now=LAST_MINUTE)
+                self.assertEqual(job["duties"], "报价核对\n整理档案")
+                self.assertEqual(job["requirements"], "本科，4天／周，实习3个月\n熟悉 Excel")
+
+    def test_only_explicit_sections_count_as_requirements(self):
+        for text in ("按照经理要求执行审计", "收集客户要求：整理表格", "及时分析工作要求。",
+                     "根据脚本或素材要求，进行剪辑", "负责岗位要求登记"):
+            self.assertEqual(shixiseng.split_description(text), (text, ""))
+        self.assertEqual(
+            shixiseng.split_description("岗位职责：采访写作。工作要求：新闻或中文专业"),
+            ("采访写作。", "新闻或中文专业"),
+        )
+        self.assertEqual(
+            shixiseng.split_description("后端开发 要求： 熟悉Python、SQL"),
+            ("后端开发", "熟悉Python、SQL"),
+        )
+
+    def test_resumes_duties_after_requirements(self):
+        text = ("一、基本条件\n本科及以上\n二、能力要求\n熟悉Excel\n三、工作内容（对应要求）\n"
+                "文档归档\n任职要求\u200b\n良好沟通能力\n其他福利：提供实习补贴")
+        duties, requirements = shixiseng.split_description(text)
+        self.assertEqual(requirements, "本科及以上\n熟悉Excel\n良好沟通能力")
+        self.assertIn("文档归档", duties)
+        self.assertIn("提供实习补贴", duties)
+
     def test_reject_unusable_pages(self):
         for malformed in (
             "<html>登录后查看</html>",

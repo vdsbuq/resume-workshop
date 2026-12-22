@@ -1,0 +1,48 @@
+.role-detail .role-shortcuts, .role-detail .role-header, .role-header .role-actions,
+.role-detail .role-meta, .role-detail .role-meta span, .role-detail .role-shortcuts a {
+  display: flex; align-items: center; gap: 6px;
+}
+.role-detail .role-shortcuts { justify-content: space-between; padding: 0 0 19px; }
+.role-detail .role-shortcuts button, .role-detail .role-shortcuts a, .role-detail .role-save {
+  border: none; background: none; font-size: 15px; color: var(--directory-accent); padding: 4px 0; gap: 6px;
+}
+.role-detail .role-shortcuts :is(a,button):hover, .role-detail .role-save:hover {
+  text-decoration: underline; text-underline-offset: 4px;
+}
+.role-detail .role-header { justify-content: space-between; flex-wrap: wrap; gap: 18px 24px; }
+.role-detail .role-header > div:first-child { min-width: 0; flex: 1 1 340px; }
+.role-detail .role-header h1 {
+  margin: 0; color: var(--directory-ink); font-size: 26px; letter-spacing: normal;
+  overflow-wrap: anywhere; line-height: 1.35;
+}
+.role-header .role-meta {
+  margin-top: 9px; gap: 5px 16px; font-size: 15px; line-height: 1.55;
+  flex-wrap: wrap; overflow-wrap: anywhere; color: #344d69;
+}
+.role-header .role-meta strong { font-weight: 500; }
+.role-header .role-meta span { gap: 4px; }
+.role-header .role-actions { margin: 0; gap: 10px 16px; }
+.role-header .role-actions button { min-height: 38px; font-size: 15px; }
+.role-header .role-actions .career-primary { background: var(--directory-accent); border-color: var(--directory-accent); }
+.role-header .role-actions .career-primary:hover { background: #19447e; }
+.career-app .role-detail { margin-top: 22px; padding-top: 17px; border-color: var(--directory-border); }
+.career-app .role-detail .detail-tabs { gap: 26px; border-color: var(--directory-border); margin: 20px 0; }
+.role-detail .detail-tabs button { font-size: 16px; padding-inline: 0; color: #344d69; }
+.role-detail .detail-tabs button[aria-pressed=true] { border-color: var(--directory-accent); color: var(--directory-accent); }
+.career-app .role-detail .listing-alert { color: #8f490e; margin-top: 10px; }
+.career-app .role-detail .pre { overflow-wrap: anywhere; line-height: 1.9; margin: 8px 0 20px; }
+@media (max-width: 760px) {
+  .career-app .role-detail { margin-top: 12px; padding-top: 10px; }
+  .role-detail .role-shortcuts { padding-bottom: 13px; }
+  .role-detail .role-header h1 { font-size: 21px; }
+  .role-header .role-meta { gap: 4px 10px; font-size: 14px; }
+  .role-header .role-actions { gap: 6px 12px; }
+  .role-header .role-actions button { font-size: 14px; min-height: 35px; }
+  .role-header .role-actions button:not(.role-save) { padding: 6px 10px; }
+  .career-app .role-detail .detail-tabs { justify-content: space-between; flex-wrap: wrap; gap: 5px; margin: 12px 0; }
+  .role-detail .detail-tabs button { font-size: 14px; }
+}
+@media (max-width: 365px) {
+  .role-header .role-actions { gap: 5px 8px; }
+  .role-header .role-actions button:not(.role-save) { padding-inline: 5px; }
+}

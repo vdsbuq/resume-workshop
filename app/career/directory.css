@@ -64,6 +64,7 @@
 .feed-status button { color: var(--directory-accent); font-weight: 600; }
 .feed-source { display: flex; justify-content: space-between; border-top: 1px solid #ebeff3; padding: 6px 0; }
 .feed-warning { color: #89531e; }
+.career-app .closing-soon { color: #a34a13; font-weight: 600; }
 .directory .job-filters { background: transparent; border: 0; padding: 0; align-self: start; }
 .directory .career-filter { display: grid; grid-template-columns: minmax(0,1fr); gap: 15px; padding: 0; }
 .directory .career-filter label, .directory .job-direction-index h2 { font-size: 15px; color: var(--directory-ink); font-weight: 600; }

@@ -1,7 +1,9 @@
 import {useState} from 'react';
 import {stages, type Application} from '@/lib/applications';
+import {JobInterview,type PracticeProps} from './interview';
 
 type Props = {
+  practice: PracticeProps;
   items: Application[];
   onChange: (items: Application[]) => void;
   query: string;
@@ -9,8 +11,9 @@ type Props = {
   onBrowse: () => void;
 };
 
-export default function Applications({items, onChange, query, onClear, onBrowse}: Props) {
+export default function Applications({items, onChange, practice, query, onClear, onBrowse}: Props) {
   const [month, setMonth] = useState('');
+  const [active,setActive] = useState('');
   const terms = query.trim().toLowerCase().split(/\s+/);
   const visible = items.filter(item => {
     if (month && !item.date.startsWith(month)) return false;
@@ -71,6 +74,9 @@ export default function Applications({items, onChange, query, onClear, onBrowse}
         </label>
       </div>
       <details><summary>投递时的岗位要求</summary><p className="pre">{item.requirements || '原文未注明'}</p></details>
+      <button className="prep-link" type="button" aria-expanded={active===item.id}
+        onClick={()=>setActive(active===item.id?'':item.id)}>{active===item.id?'收起练习':'面试练习'}</button>
+      {active===item.id && <JobInterview job={item} practice={practice}/>}
     </article>)}
   </section>;
 }

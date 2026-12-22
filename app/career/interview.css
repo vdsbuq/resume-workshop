@@ -1,0 +1,53 @@
+.interview-editor { color: var(--directory-ink); font-size: 15px; line-height: 1.6; }
+.interview-editor button {
+  border: 0; background: transparent; color: var(--directory-accent); padding: 6px 0;
+  display: inline-flex; align-items: center; gap: 5px; font-size: 15px; cursor: pointer;
+}
+.interview-editor button:hover:enabled { color: #143d75; text-decoration: underline; text-underline-offset: 4px; }
+.interview-editor button:disabled { opacity: .5; cursor: default; }
+.interview-tools, .interview-controls { display: flex; align-items: center; gap: 5px 18px; flex-wrap: wrap; }
+.interview-tools strong { margin-right: auto; font-weight: 600; }
+.interview-body { display: grid; grid-template-columns: 178px minmax(0,1fr); gap: 26px; margin-top: 16px; }
+.interview-body nav { display: flex; flex-direction: column; gap: 4px; }
+.interview-body nav button {
+  text-align: left; justify-content: start; gap: 8px; padding: 10px; color: #354c68;
+  border-radius: 4px; overflow-wrap: anywhere;
+}
+.interview-body nav button span { font-variant-numeric: tabular-nums; font-size: 14px; }
+.interview-body nav button svg { margin-left: auto; flex: none; }
+.interview-body nav button[aria-current] { background: #e5effc; color: #194b91; font-weight: 600; }
+.interview-answer { min-width: 0; overflow-wrap: anywhere; }
+.career-app .interview-answer h3 { font-size: 19px; font-weight: 650; color: var(--directory-ink); line-height: 1.6; margin: 3px 0 14px; }
+.career-app .interview-answer p, .career-app .interview-status { font-size: 15px; margin: 8px 0; line-height: 1.75; color: #354c68; }
+.interview-answer b { font-weight: 600; margin-right: 12px; color: var(--directory-ink); }
+.interview-answer label { display: block; margin-top: 15px; font-size: 15px; font-weight: 600; }
+.career-app .interview-answer textarea { font: inherit; font-weight: 400; font-size: 16px; color: var(--directory-ink); line-height: 1.7; margin: 7px 0; padding: 10px 14px; border: 1px solid #b8c9dc; border-radius: 5px; }
+.interview-answer textarea::placeholder { color: #5a7088; }
+.career-app .interview-answer details { margin: 0; padding: 0; border: 0; }
+.career-app .interview-answer summary { cursor: pointer; color: var(--directory-accent); font-size: 15px; padding: 7px 0; }
+.interview-controls { border-top: 1px solid var(--directory-border); margin-top: 12px; padding-top: 13px; }
+.interview-controls > :first-child { margin-right: auto; }
+.interview-controls > span { color: #445e78; font-size: 14px; }
+.interview-editor .interview-next { background: var(--directory-accent); color: #fff; border-radius: 5px; padding: 8px 14px; }
+.interview-editor .interview-next:enabled:hover { background: #19447e; color: #fff; text-decoration: none; }
+.interview-history > .prep-row { border-top: 1px solid var(--directory-border); }
+.interview-history .prep-row:has(> details[open]) .history-count { display: none; }
+.preparation .interview-editor { border-top: 1px solid var(--directory-border); padding: 12px 0; }
+@media (max-width: 950px) {
+  .interview-body { grid-template-columns: minmax(0,1fr); gap: 10px; }
+  .interview-body nav { flex-flow: row wrap; }
+  .interview-body nav button { padding: 8px; font-size: 14px; gap: 5px; }
+  .interview-tools, .interview-controls { column-gap: 12px; }
+}
+@media (max-width: 760px) {
+  .interview-tools button, .interview-controls button { font-size: 14px; }
+  .career-app .interview-answer h3 { font-size: 17px; }
+}
+@media (max-width: 490px) {
+  .interview-controls > :first-child { width: 100%; justify-content: start; }
+  .interview-controls { justify-content: flex-end; }
+  .interview-body nav { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .interview-body nav button { padding: 8px 4px; }
+  .interview-body nav button span { font-size: 12px; }
+  .interview-tools strong { width: 100%; }
+}

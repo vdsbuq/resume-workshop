@@ -100,12 +100,44 @@ def result_status(success, attempted, errors):
   return 'failed'
  return 'partial' if errors else 'ok'
 
-def collect_queue(records, found, expand):
- new = list(dict.fromkeys(url for url in found if url not in records))
- old = list(records) if records else list(SEEDS)
- old.sort(key=lambda url: records.get(url, {}).get('lastAttemptAt', ''))
+def historical_job(job, now):
+ # Match the directory's eligibility rules, including Beijing's end of day.
+ if job.get('availability') in ('closed', 'unavailable'):
+  return True
+ deadline = job.get('deadline')
+ if isinstance(deadline, (int, float)) and 1e12 < deadline < now.timestamp() * 1000:
+  return True
+ if isinstance(deadline, str) and re.fullmatch(r'\d{4}-\d\d-\d\d', deadline):
+  try:
+   if datetime.date.fromisoformat(deadline) < now.astimezone(shixiseng.CHINA_TIME).date():
+    return True
+  except ValueError:
+   pass
+ if job.get('syncStatus') == 'failed':
+  try:
+   verified = datetime.datetime.fromisoformat(job.get('lastVerifiedAt') or job.get('collectedAt'))
+   return now - verified > datetime.timedelta(days=7)
+  except (ValueError, TypeError):
+   pass
+ return False
+
+def collect_queue(records, found, expand, *, now=None):
+ now = now or datetime.datetime.now(datetime.timezone.utc)
  budget = 80 if expand else 16
- return list(dict.fromkeys(new[:budget] + old))[:100]
+ new = list(dict.fromkeys(url for url in found if url not in records))[:budget]
+ active, history = [], []
+ for url in sorted(records, key=lambda url: records[url].get('lastAttemptAt') or ''):
+  target = history if historical_job(records[url], now) else active
+  target.append(url)
+ if not records:
+  active = [url for url in dict.fromkeys(SEEDS) if url not in new]
+ # Reserve one in ten rechecks for old postings which may reopen. Interleave
+ # them so a slow source hitting the time limit cannot starve the whole group.
+ remaining = 100 - len(new)
+ queue = active[:remaining]
+ for i, url in enumerate(history[:remaining // 10]):
+  queue.insert(10 * i + 9, url)
+ return new + queue[:remaining]
 
 def fetch_allowed(url, policies):
  host = urllib.parse.urlparse(url).hostname

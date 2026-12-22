@@ -139,10 +139,25 @@
 .prep-plan > label:not(.career-task) { display: block; font-weight: 600; }
 .prep-plan textarea { margin: 7px 0; }
 .prep-plan p { margin: 10px 0 16px; color: #344d69; }
+.prep-plan-start { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.prep-plan .prep-row-head { align-items: baseline; }
+.prep-plan .project-draft {
+  min-width: 0;
+  background: #f6f9fd;
+  border-color: var(--directory-border);
+  padding: 16px;
+  border-radius: 5px;
+}
+.prep-plan .project-draft input { font: inherit; color: var(--directory-ink); }
+.prep-plan .project-draft label { font-size: inherit; }
+.prep-plan blockquote { margin: 10px 0; color: #344d69; }
+.prep-plan blockquote .lucide-external-link { vertical-align: middle; }
 
 .prep-row-head, .prep-month { display: flex; align-items: center; gap: 12px; }
 .prep-row-title { flex: 1; min-width: 0; }
 .prep-row-head > .prep-link { margin-left: auto; }
+.comparison .prep-row-head > .prep-link { flex-shrink: 0; }
+.comparison .prep-row-head > .prep-link + .prep-link { margin-left: 0; }
 .prep-row-head label, .prep-row-head input { cursor: pointer; }
 .prep-panel .planner-fields { display: grid; gap: 15px; grid-template-columns: repeat(3, minmax(0,1fr)); }
 .prep-panel .planner-fields label { min-width: 0; color: #344d69; gap: 6px; }
@@ -193,4 +208,8 @@
   .prep-skill-bar > span:nth-child(3) { width: 100%; }
   .prep-panel .career-primary, .prep-panel .career-secondary { padding: 9px 10px; }
   .prep-month { width: 100%; justify-content: space-between; }
+}
+@media (max-width: 350px) {
+  .preparation .prep-sidebar .prep-index > div { gap: 0; }
+  .preparation .prep-index button { padding-inline: 0; font-size: 12px; }
 }
